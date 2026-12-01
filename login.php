@@ -11,7 +11,18 @@ if (!empty($_SESSION['logado'])) {
 $erro = '';
 $identificador = '';
 $mensagemErro = 'Usuário ou senha inválidos. Verifique seus dados ou contate o administrador.';
-$logoPath = 'acampamento_img.png';
+
+$logoCandidates = [
+    'assets/img/acampamento_img.png',
+    'acampamento_img.png',
+];
+$logoPath = $logoCandidates[0];
+foreach ($logoCandidates as $candidate) {
+    if (is_file(__DIR__ . '/' . $candidate)) {
+        $logoPath = $candidate;
+        break;
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfInvalid = !csrf_is_valid();
