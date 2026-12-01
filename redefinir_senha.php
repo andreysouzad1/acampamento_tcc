@@ -421,7 +421,7 @@ if (!$definindoSenha && $token !== '' && $mensagem === '' && $erro === '') {
             <form method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?php echo escape_html(csrf_token()); ?>">
                 <input type="hidden" name="acao" value="solicitar">
-                <div class="field"><label for="email">E-mail cadastrado</label><input id="email" type="email" name="email" maxlength="254" required autocomplete="email"></div>
+                <div class="field"><label for="email">E-mail cadastrado</label><input id="email" type="email" name="email" maxlength="254" required autocomplete="off"></div>
                 <button class="submit" type="submit">Enviar instruções</button>
             </form>
         <?php endif; ?>
