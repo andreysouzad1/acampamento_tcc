@@ -139,9 +139,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             text-align: center;
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 12px;
+            margin-bottom: 12px;
         }
         .brand-logo-wrap {
             width: 100%;
@@ -158,9 +159,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             object-fit: contain;
         }
         .brand-subtitle {
+            width: 100%;
+            text-align: center;
             color: var(--text-muted);
             font-size: 11px;
             font-weight: 600;
+            line-height: 1.4;
             letter-spacing: 0.12em;
             text-transform: uppercase;
         }
