@@ -20,75 +20,116 @@ $podeEnfermagem = user_can_access_page($conn, 'enfermagem');
 $podeCozinha = user_can_access_page($conn, 'cozinha');
 $isSuperAdmin = (($_SESSION['usuario_perfil'] ?? '') === 'SuperAdmin');
 $nomeUsuario = (string) ($_SESSION['usuario_nome'] ?? 'Usuário');
+$perfilUsuario = (string) ($_SESSION['usuario_perfil'] ?? '');
 
-$sidebarItems = [
-    [
-        'href' => 'home.php',
-        'icon' => '🏠',
-        'label' => 'Início',
-        'active' => true,
-        'visible' => true,
-    ],
+$otherSidebarItems = [
     [
         'href' => 'formulario.php',
         'icon' => '📝',
         'label' => 'Nova Inscrição',
-        'active' => false,
         'visible' => true,
     ],
     [
         'href' => 'dashboard.php',
         'icon' => '📊',
         'label' => 'Painel Geral',
-        'active' => false,
         'visible' => true,
     ],
     [
         'href' => 'comunicacao.php',
         'icon' => '💬',
         'label' => 'Comunicação',
-        'active' => false,
         'visible' => true,
     ],
     [
         'href' => 'buscar_mala.php',
         'icon' => '🧳',
         'label' => 'Malas',
-        'active' => false,
         'visible' => true,
     ],
     [
         'href' => 'enfermagem.php',
         'icon' => '🩺',
         'label' => 'Enfermagem',
-        'active' => false,
         'visible' => $podeEnfermagem,
     ],
     [
         'href' => 'cozinha.php',
         'icon' => '🍽️',
         'label' => 'Cozinha',
-        'active' => false,
         'visible' => $podeCozinha,
     ],
     [
         'href' => 'admin_usuarios.php',
         'icon' => '👥',
         'label' => 'Usuários',
-        'active' => false,
         'visible' => $isSuperAdmin,
     ],
     [
         'href' => 'logs_auditoria.php',
         'icon' => '🛡️',
         'label' => 'Auditoria',
-        'active' => false,
         'visible' => $isSuperAdmin,
     ],
 ];
 
-$sidebarItems = array_values(array_filter($sidebarItems, static fn(array $item): bool => $item['visible']));
-usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], $b['label']));
+$otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
+usort($otherSidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], $b['label']));
+
+$sidebarItems = array_merge([
+    [
+        'href' => 'home.php',
+        'icon' => '🏠',
+        'label' => 'Início',
+        'active' => true,
+    ],
+], array_map(static fn(array $item): array => $item + ['active' => false], $otherSidebarItems));
+
+$quickModules = [
+    [
+        'href' => 'formulario.php',
+        'icon' => '📝',
+        'title' => 'Nova Inscrição',
+        'desc' => 'Cadastro para novos campistas com validação de CPF e integração Asaas.',
+        'visible' => true,
+    ],
+    [
+        'href' => 'dashboard.php',
+        'icon' => '📊',
+        'title' => 'Painel Geral',
+        'desc' => 'Métricas, controle de camisas, restrições médicas e base de dados.',
+        'visible' => true,
+    ],
+    [
+        'href' => 'comunicacao.php',
+        'icon' => '💬',
+        'title' => 'Comunicação',
+        'desc' => 'Central de avisos e disparos de mensagens automáticas via WhatsApp.',
+        'visible' => true,
+    ],
+    [
+        'href' => 'buscar_mala.php',
+        'icon' => '🧳',
+        'title' => 'Rastreio de Malas',
+        'desc' => 'Consulta por QR Code, classes (A-E) e impressão de etiquetas.',
+        'visible' => true,
+    ],
+    [
+        'href' => 'enfermagem.php',
+        'icon' => '🩺',
+        'title' => 'Enfermagem',
+        'desc' => 'Acompanhamento de alergias, medicamentos e restrições dos inscritos.',
+        'visible' => $podeEnfermagem,
+    ],
+    [
+        'href' => 'cozinha.php',
+        'icon' => '🍽️',
+        'title' => 'Cozinha',
+        'desc' => 'Consulte as restrições alimentares informadas pelos inscritos.',
+        'visible' => $podeCozinha,
+    ],
+];
+$quickModules = array_values(array_filter($quickModules, static fn(array $mod): bool => $mod['visible']));
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -103,13 +144,14 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             --bg-page: #050608;
             --bg-sidebar: #090b0f;
             --bg-card: #0c0e12;
-            --bg-card-hover: #12151c;
+            --bg-card-hover: #12151d;
             --bg-elevated: #141820;
             --border-subtle: #1e222b;
-            --border-strong: #2b3140;
+            --border-strong: #2d3444;
             --accent-red: #c81414;
             --accent-red-hover: #df1919;
             --accent-red-soft: rgba(200, 20, 20, 0.16);
+            --silver-highlight: #e2e8f0;
             --text-primary: #f3f4f6;
             --text-secondary: #cbd5e1;
             --text-muted: #8b93a1;
@@ -125,7 +167,6 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             color: var(--text-secondary);
         }
 
-        /* Layout com Aba Lateral */
         .app-shell {
             display: flex;
             min-height: 100vh;
@@ -229,7 +270,7 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             gap: 10px;
         }
         .user-badge {
-            padding: 8px 10px;
+            padding: 9px 11px;
             border-radius: 6px;
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
@@ -267,7 +308,6 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             color: #ffffff;
         }
 
-        /* Área Principal */
         .main-content {
             flex: 1;
             min-width: 0;
@@ -278,7 +318,6 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             margin: 0 auto;
         }
 
-        /* Barra Superior Mobile */
         .mobile-topbar {
             display: none;
             align-items: center;
@@ -325,19 +364,29 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             z-index: 35;
         }
 
-        /* Banner de Boas-Vindas */
         .hero-banner {
-            background: linear-gradient(180deg, #10131a 0%, #090b0f 100%);
+            position: relative;
+            background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
             border: 1px solid var(--border-subtle);
             color: var(--text-primary);
-            padding: 52px 28px;
+            padding: 48px 28px;
             border-radius: 8px;
             text-align: center;
             margin-bottom: 28px;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            overflow: hidden;
+        }
+        .hero-banner::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), var(--silver-highlight), var(--accent-red), transparent);
         }
         .hero-banner h3 {
-            font-size: 13px;
+            font-size: 12.5px;
             letter-spacing: 0.14em;
             color: var(--text-muted);
             margin: 0 0 12px 0;
@@ -356,19 +405,29 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             color: var(--accent-red-hover);
         }
 
-        /* Seção de Atalhos Rápidos */
-        .section-title {
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--text-primary);
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
             margin: 0 0 16px 0;
             border-bottom: 1px solid var(--border-subtle);
             padding-bottom: 10px;
         }
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+        .section-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
 
         .nav-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
@@ -382,6 +441,7 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            gap: 18px;
         }
         .nav-card:hover {
             border-color: var(--border-strong);
@@ -393,16 +453,21 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             font-weight: 700;
             color: var(--text-primary);
             margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
         .nav-card-desc {
             font-size: 12.5px;
             color: var(--text-muted);
             line-height: 1.45;
-            margin-bottom: 18px;
+            margin: 0;
         }
 
         .btn-primary {
-            display: block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             width: 100%;
             background: var(--accent-red);
             color: #ffffff;
@@ -483,7 +548,7 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
         <div class="sidebar-footer">
             <div class="user-badge">
                 <div class="user-badge-name"><?php echo htmlspecialchars($nomeUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
-                <div class="user-badge-role"><?php echo htmlspecialchars((string) ($_SESSION['usuario_perfil'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="user-badge-role"><?php echo htmlspecialchars($perfilUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
             </div>
             <a href="logout.php" class="logout-link">
                 <span aria-hidden="true">↪</span>
@@ -510,60 +575,24 @@ usort($sidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], 
             </section>
 
             <section id="modulos" aria-labelledby="modulos-title">
-                <h2 class="section-title" id="modulos-title">Acesso Rápido aos Módulos</h2>
+                <div class="section-header">
+                    <h2 class="section-title" id="modulos-title">Acesso Rápido aos Módulos</h2>
+                    <span class="section-meta"><?php echo count($quickModules); ?> disponíveis</span>
+                </div>
 
                 <div class="nav-grid">
-                    <div class="nav-card">
-                        <div>
-                            <div class="nav-card-title">📝 Nova Inscrição</div>
-                            <div class="nav-card-desc">Cadastro para novos campistas com validação de CPF e integração Asaas.</div>
-                        </div>
-                        <a href="formulario.php" class="btn-primary">Acessar</a>
-                    </div>
-
-                    <div class="nav-card">
-                        <div>
-                            <div class="nav-card-title">📊 Painel Geral</div>
-                            <div class="nav-card-desc">Métricas, controle de camisas, restrições médicas e base de dados.</div>
-                        </div>
-                        <a href="dashboard.php" class="btn-primary">Acessar</a>
-                    </div>
-
-                    <div class="nav-card">
-                        <div>
-                            <div class="nav-card-title">💬 Comunicação</div>
-                            <div class="nav-card-desc">Central de avisos e disparos de mensagens automáticas via WhatsApp.</div>
-                        </div>
-                        <a href="comunicacao.php" class="btn-primary">Acessar</a>
-                    </div>
-
-                    <div class="nav-card">
-                        <div>
-                            <div class="nav-card-title">🧳 Rastreio de Malas</div>
-                            <div class="nav-card-desc">Consulta por QR Code, classes (A-E) e impressão de etiquetas.</div>
-                        </div>
-                        <a href="buscar_mala.php" class="btn-primary">Acessar</a>
-                    </div>
-
-                    <?php if ($podeEnfermagem): ?>
+                    <?php foreach ($quickModules as $mod): ?>
                         <div class="nav-card">
                             <div>
-                                <div class="nav-card-title">🩺 Enfermagem</div>
-                                <div class="nav-card-desc">Acompanhamento de alergias, medicamentos e restrições dos inscritos.</div>
+                                <div class="nav-card-title">
+                                    <span aria-hidden="true"><?php echo htmlspecialchars($mod['icon'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <span><?php echo htmlspecialchars($mod['title'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                </div>
+                                <p class="nav-card-desc"><?php echo htmlspecialchars($mod['desc'], ENT_QUOTES, 'UTF-8'); ?></p>
                             </div>
-                            <a href="enfermagem.php" class="btn-primary">Acessar</a>
+                            <a href="<?php echo htmlspecialchars($mod['href'], ENT_QUOTES, 'UTF-8'); ?>" class="btn-primary">Acessar</a>
                         </div>
-                    <?php endif; ?>
-
-                    <?php if ($podeCozinha): ?>
-                        <div class="nav-card">
-                            <div>
-                                <div class="nav-card-title">🍽️ Cozinha</div>
-                                <div class="nav-card-desc">Consulte as restrições alimentares informadas pelos inscritos.</div>
-                            </div>
-                            <a href="cozinha.php" class="btn-primary">Acessar</a>
-                        </div>
-                    <?php endif; ?>
+                    <?php endforeach; ?>
                 </div>
             </section>
 
