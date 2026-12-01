@@ -48,11 +48,12 @@ $sql = "SELECT * FROM inscricoes ORDER BY id DESC";
 $result = $conn->query($sql);
 
 // Estatísticas Gerais
-$total_inscritos = $result->num_rows;
+$total_inscritos = $result ? (int) $result->num_rows : 0;
 
-// Pagamentos Pendentes
+// Pagamentos Pendentes / Confirmados
 $sql_pendentes = "SELECT COUNT(*) as total FROM inscricoes WHERE status_pagamento = 'Pendente'";
 $total_pendentes = (int) ($conn->query($sql_pendentes)->fetch_assoc()['total'] ?? 0);
+$total_pagos = max(0, $total_inscritos - $total_pendentes);
 
 // Estatísticas por Gênero (Compatível com Homem/Mulher)
 $sql_genero = "SELECT genero, COUNT(*) as total FROM inscricoes GROUP BY genero";
@@ -107,6 +108,7 @@ while ($c = $res_camisas->fetch_assoc()) {
         $totais_camisas[$tamanho] = (int) ($c['total'] ?? 0);
     }
 }
+$maior_camisa_total = max(1, max($totais_camisas));
 
 // Participantes com Restrições Alimentares
 $sql_restricao = "SELECT COUNT(*) as total FROM inscricoes WHERE restricao_alimentar = 'Sim'";
@@ -141,49 +143,49 @@ $perfilUsuario = (string) ($_SESSION['usuario_perfil'] ?? '');
 $otherSidebarItems = [
     [
         'href' => 'formulario.php',
-        'icon' => '📝',
+        'icon' => 'form',
         'label' => 'Nova Inscrição',
         'visible' => true,
     ],
     [
         'href' => 'dashboard.php',
-        'icon' => '📊',
+        'icon' => 'dashboard',
         'label' => 'Painel Geral',
         'visible' => true,
     ],
     [
         'href' => 'comunicacao.php',
-        'icon' => '💬',
+        'icon' => 'chat',
         'label' => 'Comunicação',
         'visible' => true,
     ],
     [
         'href' => 'buscar_mala.php',
-        'icon' => '🧳',
+        'icon' => 'luggage',
         'label' => 'Malas',
         'visible' => true,
     ],
     [
         'href' => 'enfermagem.php',
-        'icon' => '🩺',
+        'icon' => 'health',
         'label' => 'Enfermagem',
         'visible' => $podeEnfermagem,
     ],
     [
         'href' => 'cozinha.php',
-        'icon' => '🍽️',
+        'icon' => 'kitchen',
         'label' => 'Cozinha',
         'visible' => $podeCozinha,
     ],
     [
         'href' => 'admin_usuarios.php',
-        'icon' => '👥',
+        'icon' => 'users',
         'label' => 'Usuários',
         'visible' => $isSuperAdmin,
     ],
     [
         'href' => 'logs_auditoria.php',
-        'icon' => '🛡️',
+        'icon' => 'shield',
         'label' => 'Auditoria',
         'visible' => $isSuperAdmin,
     ],
@@ -195,11 +197,28 @@ usort($otherSidebarItems, static fn(array $a, array $b): int => strcoll($a['labe
 $sidebarItems = array_merge([
     [
         'href' => 'home.php',
-        'icon' => '🏠',
+        'icon' => 'home',
         'label' => 'Início',
         'active' => false,
     ],
 ], array_map(static fn(array $item): array => $item + ['active' => $item['href'] === 'dashboard.php'], $otherSidebarItems));
+
+function render_nav_icon(string $type): string
+{
+    $paths = [
+        'home' => '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
+        'form' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5zM8 13h8v1.5H8V13zm0 3.5h5.5V18H8v-1.5z"/>',
+        'dashboard' => '<path d="M4 4h7v8H4V4zm9 0h7v5h-7V4zm0 7h7v9h-7v-9zM4 14h7v6H4v-6z"/>',
+        'chat' => '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/>',
+        'luggage' => '<path d="M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4zm2 2h2V4h-2v2zm-3 4v9h1.5v-9H8zm3.25 0v9h1.5v-9h-1.5zm3.25 0v9H16v-9h-1.5z"/>',
+        'health' => '<path d="M10.5 3h3v5.5H19v3h-5.5V17h-3v-5.5H5v-3h5.5V3zM4 19h16v2H4v-2z"/>',
+        'kitchen' => '<path d="M7 3v8.2a2.5 2.5 0 0 1-1.5 2.3V21H4v-7.5A2.5 2.5 0 0 1 2.5 11.2V3H4v6.5h1V3h2zm11 0a3 3 0 0 1 3 3v6h-2.5V21H17v-7.5h-1V6a3 3 0 0 1 2-3z"/>',
+        'users' => '<path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a2.5 2.5 0 1 0-2.5-2.5A2.5 2.5 0 0 0 8 11zm8 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm-8 .5c-.29 0-.62.02-.97.05C5.56 13.73 3 14.64 3 16.5V19h4v-2.5c0-1.15.46-2.15 1.24-2.92-.08-.03-.16-.05-.24-.08z"/>',
+        'shield' => '<path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z"/>',
+    ];
+    $svg = $paths[$type] ?? $paths['dashboard'];
+    return '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">' . $svg . '</svg>';
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -229,6 +248,7 @@ $sidebarItems = array_merge([
             --text-primary: #f3f4f6;
             --text-secondary: #cbd5e1;
             --text-muted: #8b93a1;
+            --icon-neutral: #94a3b8;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
         }
         *, *::before, *::after {
@@ -246,6 +266,7 @@ $sidebarItems = array_merge([
             min-height: 100vh;
         }
 
+        /* Aba lateral */
         .sidebar {
             width: 256px;
             flex-shrink: 0;
@@ -261,7 +282,6 @@ $sidebarItems = array_merge([
             z-index: 40;
             transition: transform 0.2s ease;
         }
-
         .sidebar-top {
             padding: 18px 16px;
             border-bottom: 1px solid var(--border-subtle);
@@ -298,7 +318,6 @@ $sidebarItems = array_merge([
             letter-spacing: 0.1em;
             text-transform: uppercase;
         }
-
         .sidebar-nav {
             padding: 14px 12px;
             display: flex;
@@ -319,9 +338,22 @@ $sidebarItems = array_merge([
             border: 1px solid transparent;
             transition: background-color 0.15s, color 0.15s, border-color 0.15s;
         }
+        .sidebar-link .nav-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            color: var(--icon-neutral);
+            transition: color 0.15s;
+        }
         .sidebar-link:hover {
             background: var(--bg-elevated);
             color: var(--text-primary);
+        }
+        .sidebar-link:hover .nav-icon {
+            color: var(--silver-highlight);
         }
         .sidebar-link.active {
             background: var(--accent-red-soft);
@@ -329,11 +361,8 @@ $sidebarItems = array_merge([
             border-color: rgba(200, 20, 20, 0.45);
             font-weight: 600;
         }
-        .nav-icon {
-            width: 18px;
-            text-align: center;
-            font-size: 14px;
-            flex-shrink: 0;
+        .sidebar-link.active .nav-icon {
+            color: #f87171;
         }
 
         .sidebar-footer {
@@ -389,7 +418,7 @@ $sidebarItems = array_merge([
         }
         .container {
             width: 100%;
-            max-width: 1160px;
+            max-width: 1180px;
             margin: 0 auto;
         }
 
@@ -439,13 +468,13 @@ $sidebarItems = array_merge([
             z-index: 35;
         }
 
-        /* Cabeçalho igual ao padrão das demais telas */
+        /* Cabeçalho */
         .page-header {
             position: relative;
             background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 24px 28px;
+            padding: 22px 26px;
             margin-bottom: 22px;
             display: flex;
             align-items: center;
@@ -465,7 +494,7 @@ $sidebarItems = array_merge([
         .page-header h1 {
             font-size: 21px;
             color: var(--text-primary);
-            margin: 0 0 6px 0;
+            margin: 0 0 5px 0;
             font-weight: 700;
             letter-spacing: -0.01em;
         }
@@ -474,8 +503,13 @@ $sidebarItems = array_merge([
             color: var(--text-muted);
             margin: 0;
         }
-        .header-counter {
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
             flex-shrink: 0;
+        }
+        .header-counter {
             padding: 7px 12px;
             border-radius: 6px;
             background: var(--bg-elevated);
@@ -485,120 +519,168 @@ $sidebarItems = array_merge([
             font-weight: 600;
             white-space: nowrap;
         }
-
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 16px;
-            margin-bottom: 22px;
+        .btn-nova-inscricao {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            border: 1px solid #e2e8f0;
+            color: #090b0f;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background 0.15s;
         }
-        .metric-card {
+        .btn-nova-inscricao:hover {
+            background: #ffffff;
+        }
+
+        /* Grade superior: KPIs à esquerda + Gráfico/Resumo analítico à direita */
+        .overview-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+            gap: 18px;
+            margin-bottom: 22px;
+            align-items: stretch;
+        }
+        .kpi-stack {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .kpi-tile {
             background: var(--bg-card);
-            padding: 18px;
-            border-radius: 8px;
             border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .kpi-tile:hover {
+            border-color: var(--border-strong);
+            background: var(--bg-card-hover);
+        }
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+        .kpi-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+        .kpi-icon-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--icon-neutral);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .kpi-tile.is-alert .kpi-icon-badge {
+            background: var(--accent-red-soft);
+            border-color: rgba(200, 20, 20, 0.38);
+            color: #f87171;
+        }
+
+        /* Cartão analítico direito com abas de mesma cor neutra até selecionar */
+        .analytics-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 18px 20px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
         }
-        .metric-card h4 {
-            margin: 0 0 8px 0;
-            font-size: 11px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            font-weight: 700;
+        .analytics-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
         }
-        .metric-card .big-number {
-            font-size: 28px;
+        .analytics-title {
+            margin: 0;
+            font-size: 14px;
             font-weight: 700;
             color: var(--text-primary);
         }
-        .metric-sub {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-top: 6px;
-        }
-
-        .quick-filters {
-            display: flex;
+        .topic-tabs {
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            margin-bottom: 16px;
+            gap: 6px;
             flex-wrap: wrap;
         }
-        .btn-quick {
-            background-color: var(--bg-elevated);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-strong);
-            padding: 7px 13px;
+        .topic-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
             border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
             font: inherit;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             transition: background-color 0.15s, border-color 0.15s, color 0.15s;
         }
-        .btn-quick:hover {
-            background-color: var(--bg-card-hover);
-            color: var(--text-primary);
-            border-color: var(--silver-highlight);
+        .topic-tab .tab-icon {
+            display: inline-flex;
+            align-items: center;
+            color: var(--icon-neutral);
+            transition: color 0.15s;
         }
-        .btn-quick.is-active {
-            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
-            border-color: #e2e8f0;
-            color: #090b0f;
-            font-weight: 700;
+        .topic-tab:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+        .topic-tab:hover .tab-icon {
+            color: var(--silver-highlight);
+        }
+        /* Somente quando selecionado recebe destaque */
+        .topic-tab.is-active {
+            background: var(--accent-red-soft);
+            border-color: rgba(200, 20, 20, 0.55);
+            color: var(--text-primary);
+        }
+        .topic-tab.is-active .tab-icon {
+            color: #f87171;
         }
 
-        .dynamic-panel {
-            display: none;
-            background: var(--bg-card);
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid var(--border-subtle);
-            margin-bottom: 22px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-        }
         .panel-section {
             display: none;
         }
-        .panel-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 16px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-        .panel-header h3 {
-            margin: 0;
-            font-size: 14px;
-            color: var(--text-primary);
-            font-weight: 700;
-        }
-        .panel-header span {
-            font-weight: 500;
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-        .btn-hide {
-            background-color: var(--bg-elevated);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-strong);
-            padding: 6px 11px;
-            border-radius: 6px;
-            font: inherit;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.15s, color 0.15s;
-        }
-        .btn-hide:hover {
-            background-color: var(--bg-card-hover);
-            color: var(--text-primary);
+        .panel-section.is-visible {
+            display: block;
         }
 
         .progress-bar-container {
@@ -609,7 +691,7 @@ $sidebarItems = array_merge([
             background: var(--bg-input);
             border: 1px solid var(--border-subtle);
             gap: 2px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
         .progress-fem {
             background: #ec4899;
@@ -624,13 +706,13 @@ $sidebarItems = array_merge([
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 10px;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
         }
         .legend-item span {
             display: inline-block;
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
             margin-right: 6px;
         }
@@ -638,13 +720,13 @@ $sidebarItems = array_merge([
         .shirt-grid {
             display: grid;
             grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 10px;
+            gap: 8px;
             text-align: center;
         }
         .shirt-box {
             background: var(--bg-sidebar);
             border: 1px solid var(--border-subtle);
-            padding: 10px 8px;
+            padding: 9px 6px;
             border-radius: 6px;
         }
         .shirt-box span {
@@ -655,24 +737,27 @@ $sidebarItems = array_merge([
             margin-bottom: 4px;
         }
         .shirt-box strong {
-            font-size: 17px;
+            font-size: 16px;
             color: var(--text-primary);
         }
 
         .neighborhood-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
+            max-height: 155px;
+            overflow-y: auto;
+            padding-right: 4px;
         }
         .neighborhood-row {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 4px;
         }
         .neighborhood-info {
             display: flex;
             justify-content: space-between;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             color: var(--text-secondary);
         }
@@ -680,7 +765,7 @@ $sidebarItems = array_merge([
             background: var(--bg-input);
             border: 1px solid var(--border-subtle);
             border-radius: 6px;
-            height: 10px;
+            height: 9px;
             width: 100%;
             overflow: hidden;
         }
@@ -690,6 +775,90 @@ $sidebarItems = array_merge([
             border-radius: 6px;
         }
 
+        /* Faixa de tópicos operacionais com ícones uniformes de mesma cor */
+        .topic-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .topic-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: left;
+            cursor: pointer;
+            font: inherit;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .topic-card-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .topic-card-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--icon-neutral);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+        }
+        .topic-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .topic-card-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .topic-card-count {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+        .topic-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+        }
+        .topic-card:hover .topic-card-icon {
+            color: var(--silver-highlight);
+        }
+        /* Somente quando selecionado */
+        .topic-card.is-selected {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 1px rgba(200, 20, 20, 0.35);
+        }
+        .topic-card.is-selected .topic-card-icon {
+            background: var(--accent-red-soft);
+            border-color: rgba(200, 20, 20, 0.55);
+            color: #f87171;
+        }
+        .topic-card.is-selected .topic-card-count {
+            color: var(--text-primary);
+            border-color: rgba(200, 20, 20, 0.45);
+        }
+
+        /* Tabela */
         .action-bar {
             display: flex;
             justify-content: space-between;
@@ -702,9 +871,39 @@ $sidebarItems = array_merge([
             gap: 15px;
             flex-wrap: wrap;
         }
+        .action-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
         .action-bar strong {
             font-size: 14px;
             color: var(--text-primary);
+        }
+        .active-filter-pill {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--accent-red-soft);
+            border: 1px solid rgba(200, 20, 20, 0.45);
+            color: #fecaca;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+        .active-filter-pill.is-visible {
+            display: inline-flex;
+        }
+        .btn-clear-filter {
+            background: none;
+            border: 0;
+            color: #ffffff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0 2px;
         }
         .search-box input {
             padding: 8px 12px;
@@ -843,6 +1042,12 @@ $sidebarItems = array_merge([
             margin-top: 28px;
         }
 
+        @media (max-width: 1024px) {
+            .overview-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @media (max-width: 900px) {
             .sidebar {
                 position: fixed;
@@ -867,6 +1072,9 @@ $sidebarItems = array_merge([
                 align-items: flex-start;
                 padding: 20px;
             }
+            .topic-strip {
+                grid-template-columns: 1fr;
+            }
             .search-box {
                 width: 100%;
             }
@@ -876,6 +1084,9 @@ $sidebarItems = array_merge([
         }
 
         @media (max-width: 640px) {
+            .kpi-stack {
+                grid-template-columns: 1fr;
+            }
             .shirt-grid {
                 grid-template-columns: repeat(4, minmax(0, 1fr));
             }
@@ -901,7 +1112,7 @@ $sidebarItems = array_merge([
             <nav class="sidebar-nav">
                 <?php foreach ($sidebarItems as $item): ?>
                     <a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>" class="sidebar-link<?php echo $item['active'] ? ' active' : ''; ?>">
-                        <span class="nav-icon" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span class="nav-icon"><?php echo render_nav_icon($item['icon']); ?></span>
                         <span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
                     </a>
                 <?php endforeach; ?>
@@ -935,9 +1146,12 @@ $sidebarItems = array_merge([
             <div class="page-header">
                 <div>
                     <h1>Painel Geral de Gestão</h1>
-                    <p>Acompanhe as métricas, restrições e base de dados completa das inscrições</p>
+                    <p>Visão consolidada das inscrições, métricas demográficas, alertas de saúde e base de dados</p>
                 </div>
-                <div class="header-counter"><?php echo (int) $total_inscritos; ?> inscrito(s)</div>
+                <div class="header-actions">
+                    <span class="header-counter"><?php echo $total_inscritos; ?> inscrito(s)</span>
+                    <a href="formulario.php" class="btn-nova-inscricao">+ Nova Inscrição</a>
+                </div>
             </div>
 
             <?php if (isset($erro_exclusao)): ?>
@@ -946,107 +1160,160 @@ $sidebarItems = array_merge([
                 </div>
             <?php endif; ?>
 
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <h4>Total de Inscritos</h4>
-                    <div class="big-number"><?php echo (int) $total_inscritos; ?></div>
-                    <span class="metric-sub">Pendentes: <strong style="color: #fcd34d;"><?php echo (int) $total_pendentes; ?></strong></span>
-                </div>
-                <div class="metric-card">
-                    <h4>Uso de Medicamento</h4>
-                    <div class="big-number" style="color: #c084fc;"><?php echo (int) $total_med; ?></div>
-                    <span class="metric-sub">Participantes monitorados</span>
-                </div>
-                <div class="metric-card">
-                    <h4>Alergias Registradas</h4>
-                    <div class="big-number" style="color: #f87171;"><?php echo (int) $total_alergias; ?></div>
-                    <span class="metric-sub">Requer atenção médica</span>
-                </div>
-                <div class="metric-card">
-                    <h4>Restrições Alimentares</h4>
-                    <div class="big-number" style="color: #fbbf24;"><?php echo (int) $total_restricoes; ?></div>
-                    <span class="metric-sub">Avisos enviados à cozinha</span>
-                </div>
-            </div>
-
-            <!-- Três botões compactos alinhados lado a lado -->
-            <div class="quick-filters" aria-label="Atalhos de estatísticas">
-                <button type="button" id="quick-genero" class="btn-quick" onclick="alternarSecao('secao-genero', this)">Gênero</button>
-                <button type="button" id="quick-bairros" class="btn-quick" onclick="alternarSecao('secao-bairros', this)">Bairros</button>
-                <button type="button" id="quick-camisas" class="btn-quick" onclick="alternarSecao('secao-camisas', this)">Camisetas</button>
-            </div>
-
-            <!-- Painel dinâmico exibido apenas quando um botão é selecionado -->
-            <div id="painel-estatisticas" class="dynamic-panel">
-                <!-- Gênero -->
-                <div id="secao-genero" class="panel-section">
-                    <div class="panel-header">
-                        <h3>Distribuição por Gênero <span>(Total: <?php echo (int) $total_inscritos; ?> participantes)</span></h3>
-                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
-                    </div>
-                    <div class="progress-bar-container">
-                        <div class="progress-fem" style="width: <?php echo (int) $perc_fem; ?>%;" title="Mulheres: <?php echo (int) $fem; ?> (<?php echo (int) $perc_fem; ?>%)"></div>
-                        <div class="progress-masc" style="width: <?php echo (int) $perc_masc; ?>%;" title="Homens: <?php echo (int) $masc; ?> (<?php echo (int) $perc_masc; ?>%)"></div>
-                    </div>
-                    <div class="gender-legend">
-                        <div class="legend-item" style="color: #f472b6;">
-                            <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo (int) $fem; ?></strong> (<?php echo (int) $perc_fem; ?>%)
+            <!-- Grade superior inspirada no painel em colunas: KPIs + Gráfico/Indicadores -->
+            <section class="overview-layout" aria-label="Resumo de métricas e estatísticas">
+                <div class="kpi-stack">
+                    <div class="kpi-tile">
+                        <div>
+                            <div class="kpi-label">Total de Inscritos</div>
+                            <div class="kpi-value"><?php echo $total_inscritos; ?></div>
+                            <div class="kpi-meta">Pagos: <strong style="color: #86efac;"><?php echo $total_pagos; ?></strong></div>
                         </div>
-                        <div class="legend-item" style="color: #f87171;">
-                            <span style="background: #c81414;"></span> Homens: <strong><?php echo (int) $masc; ?></strong> (<?php echo (int) $perc_masc; ?>%)
+                        <div class="kpi-icon-badge"><?php echo render_nav_icon('users'); ?></div>
+                    </div>
+
+                    <div class="kpi-tile <?php echo $total_pendentes > 0 ? 'is-alert' : ''; ?>">
+                        <div>
+                            <div class="kpi-label">Pagamentos Pendentes</div>
+                            <div class="kpi-value"><?php echo $total_pendentes; ?></div>
+                            <div class="kpi-meta">Aguardando confirmação</div>
                         </div>
+                        <div class="kpi-icon-badge"><?php echo render_nav_icon('dashboard'); ?></div>
+                    </div>
+
+                    <div class="kpi-tile <?php echo $total_alergias > 0 ? 'is-alert' : ''; ?>">
+                        <div>
+                            <div class="kpi-label">Alergias Registradas</div>
+                            <div class="kpi-value"><?php echo $total_alergias; ?></div>
+                            <div class="kpi-meta">Atenção médica</div>
+                        </div>
+                        <div class="kpi-icon-badge"><?php echo render_nav_icon('health'); ?></div>
+                    </div>
+
+                    <div class="kpi-tile <?php echo $total_restricoes > 0 ? 'is-alert' : ''; ?>">
+                        <div>
+                            <div class="kpi-label">Restrições Alimentares</div>
+                            <div class="kpi-value"><?php echo $total_restricoes; ?></div>
+                            <div class="kpi-meta">Medicamentos: <strong><?php echo $total_med; ?></strong></div>
+                        </div>
+                        <div class="kpi-icon-badge"><?php echo render_nav_icon('kitchen'); ?></div>
                     </div>
                 </div>
 
-                <!-- Bairros -->
-                <div id="secao-bairros" class="panel-section">
-                    <div class="panel-header">
-                        <h3>Distribuição por Bairro - Estado <span>(Mapeamento regional)</span></h3>
-                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
+                <div class="analytics-card">
+                    <div class="analytics-top">
+                        <h3 class="analytics-title" id="analyticsHeading">Distribuição por Gênero</h3>
+                        <div class="topic-tabs" role="tablist" aria-label="Indicadores demográficos e de vestuário">
+                            <button type="button" class="topic-tab is-active" data-panel="secao-genero" data-title="Distribuição por Gênero" onclick="selecionarIndicador('secao-genero', this)">
+                                <span class="tab-icon"><?php echo render_nav_icon('users'); ?></span>
+                                <span>Gênero</span>
+                            </button>
+                            <button type="button" class="topic-tab" data-panel="secao-bairros" data-title="Distribuição por Bairro - Estado" onclick="selecionarIndicador('secao-bairros', this)">
+                                <span class="tab-icon"><?php echo render_nav_icon('dashboard'); ?></span>
+                                <span>Bairros</span>
+                            </button>
+                            <button type="button" class="topic-tab" data-panel="secao-camisas" data-title="Controle de Tamanhos de Camisetas" onclick="selecionarIndicador('secao-camisas', this)">
+                                <span class="tab-icon"><?php echo render_nav_icon('form'); ?></span>
+                                <span>Camisetas</span>
+                            </button>
+                        </div>
                     </div>
-                    <div class="neighborhood-list">
-                        <?php if (!empty($lista_bairros)): ?>
-                            <?php foreach ($lista_bairros as $localizacao => $qtd): ?>
-                                <?php
-                                    $largura_barra = $maior_bairro_total > 0 ? round(($qtd / $maior_bairro_total) * 100) : 0;
-                                ?>
-                                <div class="neighborhood-row">
-                                    <div class="neighborhood-info">
-                                        <span><?php echo h($localizacao); ?></span>
-                                        <span><?php echo (int) $qtd; ?> participante(s)</span>
+
+                    <div id="secao-genero" class="panel-section is-visible">
+                        <div class="progress-bar-container">
+                            <div class="progress-fem" style="width: <?php echo $perc_fem; ?>%;" title="Mulheres: <?php echo $fem; ?> (<?php echo $perc_fem; ?>%)"></div>
+                            <div class="progress-masc" style="width: <?php echo $perc_masc; ?>%;" title="Homens: <?php echo $masc; ?> (<?php echo $perc_masc; ?>%)"></div>
+                        </div>
+                        <div class="gender-legend">
+                            <div class="legend-item" style="color: #f472b6;">
+                                <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo $fem; ?></strong> (<?php echo $perc_fem; ?>%)
+                            </div>
+                            <div class="legend-item" style="color: #f87171;">
+                                <span style="background: #c81414;"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="secao-bairros" class="panel-section">
+                        <div class="neighborhood-list">
+                            <?php if (!empty($lista_bairros)): ?>
+                                <?php foreach ($lista_bairros as $localizacao => $qtd): ?>
+                                    <?php $largura_barra = $maior_bairro_total > 0 ? round(($qtd / $maior_bairro_total) * 100) : 0; ?>
+                                    <div class="neighborhood-row">
+                                        <div class="neighborhood-info">
+                                            <span><?php echo h($localizacao); ?></span>
+                                            <span><?php echo $qtd; ?></span>
+                                        </div>
+                                        <div class="neighborhood-bar-bg">
+                                            <div class="neighborhood-bar-fill" style="width: <?php echo $largura_barra; ?>%;"></div>
+                                        </div>
                                     </div>
-                                    <div class="neighborhood-bar-bg">
-                                        <div class="neighborhood-bar-fill" style="width: <?php echo (int) $largura_barra; ?>%;"></div>
-                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin: 12px 0;">Nenhum bairro cadastrado.</p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div id="secao-camisas" class="panel-section">
+                        <div class="shirt-grid">
+                            <?php foreach ($totais_camisas as $tamanho => $quantidade): ?>
+                                <div class="shirt-box">
+                                    <span><?php echo h($tamanho); ?></span>
+                                    <strong><?php echo $quantidade; ?></strong>
                                 </div>
                             <?php endforeach; ?>
-                        <?php else: ?>
-                            <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin: 10px 0;">Nenhum bairro cadastrado.</p>
-                        <?php endif; ?>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- Camisetas -->
-                <div id="secao-camisas" class="panel-section">
-                    <div class="panel-header">
-                        <h3>Controle de Tamanhos de Camisetas <span>(Total de pedidos contabilizados)</span></h3>
-                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
+            <!-- Tópicos filtráveis da tabela com ícones uniformes de mesma cor até selecionar -->
+            <div class="topic-strip" role="group" aria-label="Filtros rápidos por tópico">
+                <button type="button" class="topic-card" data-filtro="medicamento" data-label="Medicamento Controlado" onclick="alternarFiltroTopico('medicamento', 'Medicamento Controlado', this)">
+                    <div class="topic-card-left">
+                        <span class="topic-card-icon"><?php echo render_nav_icon('health'); ?></span>
+                        <div>
+                            <div class="topic-card-title">Medicamento Controlado</div>
+                            <div class="topic-card-sub">Filtrar inscritos monitorados</div>
+                        </div>
                     </div>
-                    <div class="shirt-grid">
-                        <?php foreach ($totais_camisas as $tamanho => $quantidade): ?>
-                            <div class="shirt-box">
-                                <span><?php echo h($tamanho); ?></span>
-                                <strong><?php echo (int) $quantidade; ?></strong>
-                            </div>
-                        <?php endforeach; ?>
+                    <span class="topic-card-count"><?php echo $total_med; ?></span>
+                </button>
+
+                <button type="button" class="topic-card" data-filtro="alergia" data-label="Alergias Registradas" onclick="alternarFiltroTopico('alergia', 'Alergias Registradas', this)">
+                    <div class="topic-card-left">
+                        <span class="topic-card-icon"><?php echo render_nav_icon('shield'); ?></span>
+                        <div>
+                            <div class="topic-card-title">Alergias Registradas</div>
+                            <div class="topic-card-sub">Filtrar casos com alerta médico</div>
+                        </div>
                     </div>
-                </div>
+                    <span class="topic-card-count"><?php echo $total_alergias; ?></span>
+                </button>
+
+                <button type="button" class="topic-card" data-filtro="pendente" data-label="Pagamento Pendente" onclick="alternarFiltroTopico('pendente', 'Pagamento Pendente', this)">
+                    <div class="topic-card-left">
+                        <span class="topic-card-icon"><?php echo render_nav_icon('luggage'); ?></span>
+                        <div>
+                            <div class="topic-card-title">Pagamento Pendente</div>
+                            <div class="topic-card-sub">Filtrar pendências financeiras</div>
+                        </div>
+                    </div>
+                    <span class="topic-card-count"><?php echo $total_pendentes; ?></span>
+                </button>
             </div>
 
             <div class="action-bar">
-                <strong>Base de Dados Completa - Inscrições</strong>
+                <div class="action-bar-left">
+                    <strong>Base de Dados Completa - Inscrições</strong>
+                    <span id="filtroAtivoBadge" class="active-filter-pill">
+                        <span id="filtroAtivoTexto"></span>
+                        <button type="button" class="btn-clear-filter" title="Limpar filtro" onclick="limparFiltroTopico()">×</button>
+                    </span>
+                </div>
                 <div class="search-box">
-                    <input type="text" id="searchInput" autocomplete="off" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="filtrarTabela()">
+                    <input type="text" id="searchInput" autocomplete="off" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="aplicarFiltrosTabela()">
                 </div>
             </div>
 
@@ -1070,7 +1337,13 @@ $sidebarItems = array_merge([
                     <tbody>
                         <?php if ($total_inscritos > 0): ?>
                             <?php while ($row = $result->fetch_assoc()): ?>
-                                <tr>
+                                <?php
+                                    $medVal = (($row['medicamento_controlado'] ?? '') !== '') ? $row['medicamento_controlado'] : 'Não';
+                                    $temMed = strcasecmp(t($medVal), 'Sim') === 0 ? '1' : '0';
+                                    $temAlergia = (($row['alergia'] ?? '') === 'Sim') ? '1' : '0';
+                                    $isPendente = (($row['status_pagamento'] ?? '') === 'Pendente') ? '1' : '0';
+                                ?>
+                                <tr data-med="<?php echo $temMed; ?>" data-alergia="<?php echo $temAlergia; ?>" data-pendente="<?php echo $isPendente; ?>">
                                     <td><?php echo (int) ($row['id'] ?? 0); ?></td>
                                     <td><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
                                     <td><?php echo h($row['cpf'] ?? ''); ?></td>
@@ -1094,7 +1367,7 @@ $sidebarItems = array_merge([
                                         <?php endif; ?>
                                     </td>
 
-                                    <td><?php echo h(($row['medicamento_controlado'] ?? '') !== '' ? $row['medicamento_controlado'] : 'Não'); ?></td>
+                                    <td><?php echo h($medVal); ?></td>
 
                                     <td>
                                         <?php if (($row['status_pagamento'] ?? '') === 'Pendente'): ?>
@@ -1160,55 +1433,87 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
-function ocultarPainel() {
-    const painel = document.getElementById("painel-estatisticas");
-    document.querySelectorAll(".panel-section").forEach(sec => sec.style.display = "none");
-    document.querySelectorAll(".btn-quick").forEach(btn => btn.classList.remove("is-active"));
-    if (painel) {
-        painel.style.display = "none";
-    }
-}
+function selecionarIndicador(secaoId, botaoClicado) {
+    document.querySelectorAll('.analytics-card .panel-section').forEach(sec => sec.classList.remove('is-visible'));
+    document.querySelectorAll('.analytics-card .topic-tab').forEach(tab => tab.classList.remove('is-active'));
 
-function alternarSecao(secaoId, botaoClicado) {
-    const painel = document.getElementById("painel-estatisticas");
     const secao = document.getElementById(secaoId);
-    const jaAtiva = botaoClicado.classList.contains("is-active");
-
-    ocultarPainel();
-
-    if (!jaAtiva && painel && secao) {
-        secao.style.display = "block";
-        painel.style.display = "block";
-        botaoClicado.classList.add("is-active");
+    if (secao) {
+        secao.classList.add('is-visible');
     }
-}
-
-function filtrarTabela() {
-    let input = document.getElementById("searchInput");
-    let filter = input.value.toLowerCase();
-    let table = document.getElementById("tabelaInscritos");
-    let tr = table.getElementsByTagName("tr");
-
-    for (let i = 1; i < tr.length; i++) {
-        let tdNome = tr[i].getElementsByTagName("td")[1];
-        let tdCpf = tr[i].getElementsByTagName("td")[2];
-        let tdMala = tr[i].getElementsByTagName("td")[4];
-
-        let php_check = tdNome || tdCpf || tdMala;
-        if (php_check) {
-            let txtNome = tdNome ? tdNome.textContent || tdNome.innerText : "";
-            let txtCpf = tdCpf ? tdCpf.textContent || tdCpf.innerText : "";
-            let txtMala = tdMala ? tdMala.textContent || tdMala.innerText : "";
-
-            if (txtNome.toLowerCase().indexOf(filter) > -1 ||
-                txtCpf.toLowerCase().indexOf(filter) > -1 ||
-                txtMala.toLowerCase().indexOf(filter) > -1) {
-                tr[i].style.display = "";
-            } else {
-                tr[i].style.display = "none";
-            }
+    if (botaoClicado) {
+        botaoClicado.classList.add('is-active');
+        const heading = document.getElementById('analyticsHeading');
+        if (heading && botaoClicado.dataset.title) {
+            heading.textContent = botaoClicado.dataset.title;
         }
     }
+}
+
+let filtroTopicoAtual = null;
+
+function alternarFiltroTopico(chave, rotulo, cardClicado) {
+    const jaSelecionado = filtroTopicoAtual === chave;
+    document.querySelectorAll('.topic-strip .topic-card').forEach(card => card.classList.remove('is-selected'));
+
+    const badge = document.getElementById('filtroAtivoBadge');
+    const texto = document.getElementById('filtroAtivoTexto');
+
+    if (jaSelecionado) {
+        filtroTopicoAtual = null;
+        if (badge) badge.classList.remove('is-visible');
+    } else {
+        filtroTopicoAtual = chave;
+        if (cardClicado) cardClicado.classList.add('is-selected');
+        if (texto) texto.textContent = 'Filtro: ' + rotulo;
+        if (badge) badge.classList.add('is-visible');
+    }
+
+    aplicarFiltrosTabela();
+}
+
+function limparFiltroTopico() {
+    filtroTopicoAtual = null;
+    document.querySelectorAll('.topic-strip .topic-card').forEach(card => card.classList.remove('is-selected'));
+    const badge = document.getElementById('filtroAtivoBadge');
+    if (badge) badge.classList.remove('is-visible');
+    aplicarFiltrosTabela();
+}
+
+function aplicarFiltrosTabela() {
+    const input = document.getElementById('searchInput');
+    const filter = input ? input.value.toLowerCase().trim() : '';
+    const table = document.getElementById('tabelaInscritos');
+    if (!table) return;
+
+    const linhas = table.querySelectorAll('tbody tr');
+    linhas.forEach(tr => {
+        const tdNome = tr.cells[1];
+        const tdCpf = tr.cells[2];
+        const tdMala = tr.cells[4];
+
+        if (!tdNome && !tdCpf && !tdMala) return;
+
+        const txtNome = tdNome ? (tdNome.textContent || '').toLowerCase() : '';
+        const txtCpf = tdCpf ? (tdCpf.textContent || '').toLowerCase() : '';
+        const txtMala = tdMala ? (tdMala.textContent || '').toLowerCase() : '';
+
+        const matchBusca = filter === '' ||
+            txtNome.includes(filter) ||
+            txtCpf.includes(filter) ||
+            txtMala.includes(filter);
+
+        let matchTopico = true;
+        if (filtroTopicoAtual === 'medicamento') {
+            matchTopico = tr.dataset.med === '1';
+        } else if (filtroTopicoAtual === 'alergia') {
+            matchTopico = tr.dataset.alergia === '1';
+        } else if (filtroTopicoAtual === 'pendente') {
+            matchTopico = tr.dataset.pendente === '1';
+        }
+
+        tr.style.display = (matchBusca && matchTopico) ? '' : 'none';
+    });
 }
 </script>
 
