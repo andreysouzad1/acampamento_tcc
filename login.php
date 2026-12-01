@@ -95,19 +95,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <style>
         :root {
             color-scheme: dark;
-            --bg-black: #000000;
-            --bg-surface: #0c0d10;
-            --bg-input: #050608;
-            --red-bright: #ff1e1e;
-            --red-core: #d60000;
-            --red-deep: #8f0000;
-            --silver-light: #ffffff;
-            --silver-mid: #d4d7dc;
-            --silver-dark: #8e959e;
-            --border-metal: rgba(212, 215, 220, 0.18);
-            font-family: 'Segoe UI', Arial, sans-serif;
-            color: var(--silver-mid);
-            background: var(--bg-black);
+            --bg-page: #050608;
+            --bg-card: #0c0e12;
+            --bg-input: #07080b;
+            --border-subtle: #1e222b;
+            --border-input: #272c38;
+            --accent-red: #c81414;
+            --accent-red-hover: #df1919;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #8b93a1;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            color: var(--text-secondary);
+            background: var(--bg-page);
         }
         *, *::before, *::after {
             box-sizing: border-box;
@@ -118,14 +118,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             display: grid;
             place-items: center;
             padding: 32px 18px;
-            background:
-                radial-gradient(circle at 50% 12%, rgba(214, 0, 0, 0.22) 0%, rgba(143, 0, 0, 0.08) 34%, transparent 65%),
-                radial-gradient(circle at 50% 100%, rgba(212, 215, 220, 0.06) 0%, transparent 50%),
-                #000000;
-            color: var(--silver-mid);
+            background: var(--bg-page);
+            color: var(--text-secondary);
         }
         .shell {
-            width: min(100%, 430px);
+            width: min(100%, 410px);
         }
         .brand {
             display: flex;
@@ -137,58 +134,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .brand-logo-wrap {
             width: 100%;
-            max-width: 250px;
-            padding: 8px 12px;
-            border-radius: 10px;
+            max-width: 220px;
+            padding: 6px;
+            border-radius: 8px;
             background: #000000;
-            border: 1px solid rgba(212, 215, 220, 0.16);
-            box-shadow:
-                0 12px 30px rgba(0, 0, 0, 0.9),
-                0 0 24px rgba(214, 0, 0, 0.16);
+            border: 1px solid var(--border-subtle);
         }
         .brand-logo {
             display: block;
             width: 100%;
-            max-height: 165px;
+            max-height: 150px;
             object-fit: contain;
         }
-        .brand-tagline {
-            display: inline-block;
-            padding: 3px 12px;
-            border-radius: 3px;
-            background: linear-gradient(180deg, #f3f4f6 0%, #c7cbd1 55%, #9ca3af 100%);
-            color: #000000;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.14em;
+        .brand-subtitle {
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
         }
         .card {
-            position: relative;
-            background: linear-gradient(180deg, #111216 0%, #090a0d 100%);
-            padding: 28px 30px;
-            border-radius: 10px;
-            border: 1px solid var(--border-metal);
-            box-shadow:
-                0 20px 44px rgba(0, 0, 0, 0.92),
-                inset 0 1px 0 rgba(255, 255, 255, 0.12);
-            overflow: hidden;
-        }
-        .card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--red-deep), var(--red-bright), var(--silver-mid), var(--red-bright), var(--red-deep));
+            background: var(--bg-card);
+            padding: 28px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
         }
         h1 {
             margin: 0 0 20px 0;
-            color: var(--silver-light);
-            font-size: 21px;
-            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 20px;
+            font-weight: 600;
             letter-spacing: -0.01em;
         }
         .field {
@@ -197,30 +173,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         label {
             display: block;
             margin-bottom: 6px;
-            color: var(--silver-mid);
+            color: var(--text-secondary);
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 500;
         }
         input {
             width: 100%;
             height: 40px;
             padding: 0 12px;
-            border: 1px solid rgba(212, 215, 220, 0.22);
+            border: 1px solid var(--border-input);
             border-radius: 6px;
             background: var(--bg-input);
-            color: var(--silver-light);
+            color: var(--text-primary);
             font: inherit;
             font-size: 13.5px;
             outline: none;
-            transition: border-color .2s, box-shadow .2s, background .2s;
+            transition: border-color .15s, box-shadow .15s;
         }
         input::placeholder {
-            color: #6b7280;
+            color: #5c6472;
         }
         input:focus {
-            border-color: var(--red-bright);
-            background: #020203;
-            box-shadow: 0 0 0 3px rgba(214, 0, 0, 0.25);
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
         }
         .password-wrap {
             position: relative;
@@ -234,58 +209,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             right: 8px;
             transform: translateY(-50%);
             border: 0;
-            padding: 5px 8px;
+            padding: 4px 8px;
             border-radius: 4px;
             background: transparent;
-            color: var(--silver-dark);
+            color: var(--text-muted);
             font: inherit;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
-            transition: color .2s, background .2s;
+            transition: color .15s, background .15s;
         }
         .toggle-password:hover {
-            color: var(--silver-light);
-            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
         }
         .error {
             margin-bottom: 18px;
-            padding: 12px 14px;
+            padding: 11px 14px;
             border-radius: 6px;
-            border: 1px solid rgba(255, 30, 30, 0.45);
-            background: rgba(143, 0, 0, 0.34);
-            color: #ffd6d6;
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            background: rgba(153, 27, 27, 0.22);
+            color: #fecaca;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 500;
             text-align: center;
         }
         .submit {
             width: 100%;
-            height: 41px;
+            height: 40px;
             margin-top: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border: 0;
             border-radius: 6px;
-            background: linear-gradient(180deg, var(--red-bright) 0%, var(--red-core) 52%, var(--red-deep) 100%);
+            background: var(--accent-red);
             color: #ffffff;
             font: inherit;
-            font-weight: 700;
-            font-size: 14px;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 13.5px;
             cursor: pointer;
-            box-shadow:
-                0 6px 18px rgba(214, 0, 0, 0.42),
-                inset 0 1px 0 rgba(255, 255, 255, 0.3);
-            transition: filter .2s, transform .15s, box-shadow .2s;
+            transition: background-color .15s;
         }
         .submit:hover {
-            filter: brightness(1.08);
-            box-shadow:
-                0 8px 22px rgba(255, 30, 30, 0.5),
-                inset 0 1px 0 rgba(255, 255, 255, 0.38);
-        }
-        .submit:active {
-            transform: translateY(1px);
+            background: var(--accent-red-hover);
         }
         .reset-link {
             margin: 16px 0 0;
@@ -293,13 +257,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             font-size: 12.5px;
         }
         .reset-link a {
-            color: var(--silver-mid);
+            color: var(--text-secondary);
             text-decoration: none;
-            font-weight: 600;
-            transition: color .2s;
+            transition: color .15s;
         }
         .reset-link a:hover {
-            color: var(--red-bright);
+            color: var(--text-primary);
             text-decoration: underline;
         }
         .notice {
@@ -308,22 +271,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             gap: 8px;
             margin-top: 20px;
             padding-top: 15px;
-            border-top: 1px solid rgba(212, 215, 220, 0.12);
-            color: var(--silver-dark);
+            border-top: 1px solid var(--border-subtle);
+            color: var(--text-muted);
             font-size: 11.5px;
             line-height: 1.45;
         }
         .notice-dot {
-            color: var(--red-bright);
+            color: var(--accent-red);
             line-height: 1.3;
         }
         .notice strong {
-            color: var(--silver-light);
+            color: var(--text-secondary);
         }
         @media (max-width: 480px) {
             body { padding: 20px 14px; }
-            .brand-logo-wrap { max-width: 210px; }
-            .brand-logo { max-height: 135px; }
+            .brand-logo-wrap { max-width: 190px; }
+            .brand-logo { max-height: 130px; }
             .card { padding: 20px; }
             h1 { font-size: 19px; }
         }
@@ -335,7 +298,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="brand-logo-wrap">
             <img class="brand-logo" src="<?php echo escape_html($logoPath); ?>" alt='Logotipo Acampamento "No Limite com Cristo"'>
         </div>
-        <div class="brand-tagline">Plataforma interna</div>
+        <div class="brand-subtitle">Plataforma interna</div>
     </div>
     <section class="card" aria-labelledby="login-title">
         <h1 id="login-title">Entre na sua conta</h1>
