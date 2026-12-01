@@ -11,7 +11,7 @@ if (!empty($_SESSION['logado'])) {
 $erro = '';
 $identificador = '';
 $mensagemErro = 'Usuário ou senha inválidos. Verifique seus dados ou contate o administrador.';
-$logoPath = 'image_8d7dee.jpg';
+$logoPath = 'acampamento_logo.png';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfInvalid = !csrf_is_valid();
@@ -323,7 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button class="submit" type="submit">Entrar</button>
         </form>
         <p class="reset-link">
-            <a href="redefinir_senha.php">Esqueci minha senha / Redefinir senha</a>
+            <a href="redefinir_senha.php">Esqueci minha senha</a>
         </p>
         <div class="notice"><span class="notice-dot" aria-hidden="true">●</span><span><strong>Privacidade e segurança.</strong> Acesso restrito e monitorado conforme as diretrizes do sistema.</span></div>
     </section>
