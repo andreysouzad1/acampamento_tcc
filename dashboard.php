@@ -204,13 +204,17 @@ $sidebarItems = array_merge([
 
 function render_nav_icon(string $type): string
 {
+    if ($type === 'dollar') {
+        return '<span style="font-size:15px;font-weight:800;line-height:1;font-family:inherit;" aria-hidden="true">$</span>';
+    }
+
     $paths = [
         'home' => '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
         'form' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5zM8 13h8v1.5H8V13zm0 3.5h5.5V18H8v-1.5z"/>',
         'dashboard' => '<path d="M4 4h7v8H4V4zm9 0h7v5h-7V4zm0 7h7v9h-7v-9zM4 14h7v6H4v-6z"/>',
         'chat' => '<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/>',
         'luggage' => '<path d="M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3V4zm2 2h2V4h-2v2zm-3 4v9h1.5v-9H8zm3.25 0v9h1.5v-9h-1.5zm3.25 0v9H16v-9h-1.5z"/>',
-        'health' => '<path d="M10.5 3h3v5.5H19v3h-5.5V17h-3v-5.5H5v-3h5.5V3zM4 19h16v2H4v-2z"/>',
+        'health' => '<path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5V3z"/>',
         'kitchen' => '<path d="M7 3v8.2a2.5 2.5 0 0 1-1.5 2.3V21H4v-7.5A2.5 2.5 0 0 1 2.5 11.2V3H4v6.5h1V3h2zm11 0a3 3 0 0 1 3 3v6h-2.5V21H17v-7.5h-1V6a3 3 0 0 1 2-3z"/>',
         'users' => '<path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a2.5 2.5 0 1 0-2.5-2.5A2.5 2.5 0 0 0 8 11zm8 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm-8 .5c-.29 0-.62.02-.97.05C5.56 13.73 3 14.64 3 16.5V19h4v-2.5c0-1.15.46-2.15 1.24-2.92-.08-.03-.16-.05-.24-.08z"/>',
         'shield' => '<path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2z"/>',
@@ -241,6 +245,7 @@ function render_nav_icon(string $type): string
             --accent-red: #c81414;
             --accent-red-hover: #df1919;
             --accent-red-soft: rgba(200, 20, 20, 0.16);
+            --accent-green-soft: rgba(21, 128, 61, 0.2);
             --silver-highlight: #e2e8f0;
             --silver-btn: #cbd5e1;
             --silver-btn-hover: #f1f5f9;
@@ -265,7 +270,7 @@ function render_nav_icon(string $type): string
             min-height: 100vh;
         }
 
-        /* Aba lateral ajustada para dar mais espaço ao conteúdo */
+        /* Aba lateral */
         .sidebar {
             width: 236px;
             flex-shrink: 0;
@@ -410,7 +415,7 @@ function render_nav_icon(string $type): string
             color: #ffffff;
         }
 
-        /* Área principal ampliada para caber todas as colunas na tela */
+        /* Área principal */
         .main-content {
             flex: 1;
             min-width: 0;
@@ -600,8 +605,14 @@ function render_nav_icon(string $type): string
         }
         .kpi-tile.is-alert .kpi-icon-badge {
             background: var(--accent-red-soft);
-            border-color: rgba(200, 20, 20, 0.38);
+            border-color: rgba(200, 20, 20, 0.42);
             color: #f87171;
+        }
+        .kpi-tile.is-alert .kpi-value {
+            color: #f87171;
+        }
+        .status-paid-text {
+            color: #86efac;
         }
 
         /* Cartão analítico direito */
@@ -693,7 +704,7 @@ function render_nav_icon(string $type): string
             margin-bottom: 11px;
         }
         .progress-fem {
-            background: #ec4899;
+            background: var(--silver-highlight);
             height: 100%;
         }
         .progress-masc {
@@ -852,11 +863,11 @@ function render_nav_icon(string $type): string
             color: #f87171;
         }
         .topic-card.is-selected .topic-card-count {
-            color: var(--text-primary);
+            color: #f87171;
             border-color: rgba(200, 20, 20, 0.45);
         }
 
-        /* Tabela dimensionada para caber integralmente sem corte horizontal */
+        /* Tabela */
         .action-bar {
             display: flex;
             justify-content: space-between;
@@ -978,12 +989,12 @@ function render_nav_icon(string $type): string
             line-height: 1.3;
         }
         .badge-pending {
-            background: rgba(217, 119, 6, 0.18);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fcd34d;
+            background: rgba(153, 27, 27, 0.25);
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            color: #fecaca;
         }
         .badge-paid {
-            background: rgba(21, 128, 61, 0.2);
+            background: var(--accent-green-soft);
             border: 1px solid rgba(34, 197, 94, 0.35);
             color: #86efac;
         }
@@ -1185,7 +1196,7 @@ function render_nav_icon(string $type): string
                         <div>
                             <div class="kpi-label">Total de Inscritos</div>
                             <div class="kpi-value"><?php echo $total_inscritos; ?></div>
-                            <div class="kpi-meta">Pagos: <strong style="color: #86efac;"><?php echo $total_pagos; ?></strong></div>
+                            <div class="kpi-meta">Pagos: <strong class="status-paid-text"><?php echo $total_pagos; ?></strong></div>
                         </div>
                         <div class="kpi-icon-badge"><?php echo render_nav_icon('users'); ?></div>
                     </div>
@@ -1196,7 +1207,7 @@ function render_nav_icon(string $type): string
                             <div class="kpi-value"><?php echo $total_pendentes; ?></div>
                             <div class="kpi-meta">Aguardando confirmação</div>
                         </div>
-                        <div class="kpi-icon-badge"><?php echo render_nav_icon('dashboard'); ?></div>
+                        <div class="kpi-icon-badge"><?php echo render_nav_icon('dollar'); ?></div>
                     </div>
 
                     <div class="kpi-tile <?php echo $total_alergias > 0 ? 'is-alert' : ''; ?>">
@@ -1212,7 +1223,7 @@ function render_nav_icon(string $type): string
                         <div>
                             <div class="kpi-label">Restrições Alimentares</div>
                             <div class="kpi-value"><?php echo $total_restricoes; ?></div>
-                            <div class="kpi-meta">Medicamentos: <strong><?php echo $total_med; ?></strong></div>
+                            <div class="kpi-meta">Medicamentos: <strong style="color: var(--text-primary);"><?php echo $total_med; ?></strong></div>
                         </div>
                         <div class="kpi-icon-badge"><?php echo render_nav_icon('kitchen'); ?></div>
                     </div>
@@ -1243,11 +1254,11 @@ function render_nav_icon(string $type): string
                             <div class="progress-masc" style="width: <?php echo $perc_masc; ?>%;" title="Homens: <?php echo $masc; ?> (<?php echo $perc_masc; ?>%)"></div>
                         </div>
                         <div class="gender-legend">
-                            <div class="legend-item" style="color: #f472b6;">
-                                <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo $fem; ?></strong> (<?php echo $perc_fem; ?>%)
+                            <div class="legend-item" style="color: var(--silver-highlight);">
+                                <span style="background: var(--silver-highlight);"></span> Mulheres: <strong><?php echo $fem; ?></strong> (<?php echo $perc_fem; ?>%)
                             </div>
                             <div class="legend-item" style="color: #f87171;">
-                                <span style="background: #c81414;"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
+                                <span style="background: var(--accent-red);"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
                             </div>
                         </div>
                     </div>
@@ -1289,7 +1300,7 @@ function render_nav_icon(string $type): string
             <div class="topic-strip" role="group" aria-label="Filtros rápidos por tópico">
                 <button type="button" class="topic-card" data-filtro="medicamento" data-label="Medicamento Controlado" onclick="alternarFiltroTopico('medicamento', 'Medicamento Controlado', this)">
                     <div class="topic-card-left">
-                        <span class="topic-card-icon"><?php echo render_nav_icon('health'); ?></span>
+                        <span class="topic-card-icon"><?php echo render_nav_icon('shield'); ?></span>
                         <div>
                             <div class="topic-card-title">Medicamento Controlado</div>
                             <div class="topic-card-sub">Filtrar inscritos monitorados</div>
@@ -1300,7 +1311,7 @@ function render_nav_icon(string $type): string
 
                 <button type="button" class="topic-card" data-filtro="alergia" data-label="Alergias Registradas" onclick="alternarFiltroTopico('alergia', 'Alergias Registradas', this)">
                     <div class="topic-card-left">
-                        <span class="topic-card-icon"><?php echo render_nav_icon('shield'); ?></span>
+                        <span class="topic-card-icon"><?php echo render_nav_icon('health'); ?></span>
                         <div>
                             <div class="topic-card-title">Alergias Registradas</div>
                             <div class="topic-card-sub">Filtrar casos com alerta médico</div>
@@ -1311,7 +1322,7 @@ function render_nav_icon(string $type): string
 
                 <button type="button" class="topic-card" data-filtro="pendente" data-label="Pagamento Pendente" onclick="alternarFiltroTopico('pendente', 'Pagamento Pendente', this)">
                     <div class="topic-card-left">
-                        <span class="topic-card-icon"><?php echo render_nav_icon('luggage'); ?></span>
+                        <span class="topic-card-icon"><?php echo render_nav_icon('dollar'); ?></span>
                         <div>
                             <div class="topic-card-title">Pagamento Pendente</div>
                             <div class="topic-card-sub">Filtrar pendências financeiras</div>
