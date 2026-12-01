@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('America/Sao_Paulo');
+
 $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');
@@ -14,6 +16,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
 function initialize_auth(mysqli $conn): void
 {
+    $conn->query("SET time_zone = '-03:00'");
+
     $conn->query(
         "CREATE TABLE IF NOT EXISTS usuarios (
             id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -215,6 +219,7 @@ function initialize_auth(mysqli $conn): void
 
 function audit_event(mysqli $conn, string $type, ?int $userId, string $username, string $action, string $details, string $status = 'sucesso'): void
 {
+    $conn->query("SET time_zone = '-03:00'");
     $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? 'desconhecido'), 0, 45);
     $device = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'desconhecido'), 0, 255);
     $stmt = $conn->prepare(
