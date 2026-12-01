@@ -11,7 +11,7 @@ if (!empty($_SESSION['logado'])) {
 $erro = '';
 $identificador = '';
 $mensagemErro = 'Usuário ou senha inválidos. Verifique seus dados ou contate o administrador.';
-$logoPath = 'acampamento_logo.png';
+$logoPath = 'acampamento_img.png';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfInvalid = !csrf_is_valid();
