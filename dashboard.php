@@ -207,6 +207,9 @@ function render_nav_icon(string $type): string
     if ($type === 'dollar') {
         return '<span style="font-size:15px;font-weight:800;line-height:1;font-family:inherit;" aria-hidden="true">$</span>';
     }
+    if ($type === 'clock') {
+        return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+    }
 
     $paths = [
         'home' => '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>',
@@ -678,12 +681,12 @@ function render_nav_icon(string $type): string
             color: var(--silver-highlight);
         }
         .topic-tab.is-active {
-            background: var(--accent-red-soft);
-            border-color: rgba(200, 20, 20, 0.55);
+            background: var(--bg-card-hover);
+            border-color: var(--silver-highlight);
             color: var(--text-primary);
         }
         .topic-tab.is-active .tab-icon {
-            color: #f87171;
+            color: var(--text-primary);
         }
 
         .panel-section {
@@ -708,7 +711,7 @@ function render_nav_icon(string $type): string
             height: 100%;
         }
         .progress-masc {
-            background: var(--accent-red);
+            background: #64748b;
             height: 100%;
         }
         .gender-legend {
@@ -780,7 +783,7 @@ function render_nav_icon(string $type): string
             overflow: hidden;
         }
         .neighborhood-bar-fill {
-            background: linear-gradient(90deg, var(--accent-red) 0%, var(--silver-highlight) 100%);
+            background: linear-gradient(90deg, #64748b 0%, var(--silver-highlight) 100%);
             height: 100%;
             border-radius: 6px;
         }
@@ -854,17 +857,17 @@ function render_nav_icon(string $type): string
         }
         .topic-card.is-selected {
             background: var(--bg-card-hover);
-            border-color: var(--accent-red);
-            box-shadow: 0 0 0 1px rgba(200, 20, 20, 0.35);
+            border-color: var(--silver-highlight);
+            box-shadow: 0 0 0 1px rgba(226, 232, 240, 0.22);
         }
         .topic-card.is-selected .topic-card-icon {
-            background: var(--accent-red-soft);
-            border-color: rgba(200, 20, 20, 0.55);
-            color: #f87171;
+            background: var(--bg-elevated);
+            border-color: var(--silver-highlight);
+            color: var(--text-primary);
         }
         .topic-card.is-selected .topic-card-count {
-            color: #f87171;
-            border-color: rgba(200, 20, 20, 0.45);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
         }
 
         /* Tabela */
@@ -896,9 +899,9 @@ function render_nav_icon(string $type): string
             gap: 8px;
             padding: 4px 10px;
             border-radius: 999px;
-            background: var(--accent-red-soft);
-            border: 1px solid rgba(200, 20, 20, 0.45);
-            color: #fecaca;
+            background: var(--bg-elevated);
+            border: 1px solid var(--silver-highlight);
+            color: var(--text-primary);
             font-size: 11.5px;
             font-weight: 600;
         }
@@ -908,7 +911,7 @@ function render_nav_icon(string $type): string
         .btn-clear-filter {
             background: none;
             border: 0;
-            color: #ffffff;
+            color: var(--text-primary);
             font: inherit;
             font-weight: 700;
             cursor: pointer;
@@ -930,8 +933,8 @@ function render_nav_icon(string $type): string
             color: #5c6472;
         }
         .search-box input:focus {
-            border-color: var(--accent-red);
-            box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
+            border-color: var(--silver-highlight);
+            box-shadow: 0 0 0 2px rgba(226, 232, 240, 0.14);
         }
 
         .card-table {
@@ -1257,8 +1260,8 @@ function render_nav_icon(string $type): string
                             <div class="legend-item" style="color: var(--silver-highlight);">
                                 <span style="background: var(--silver-highlight);"></span> Mulheres: <strong><?php echo $fem; ?></strong> (<?php echo $perc_fem; ?>%)
                             </div>
-                            <div class="legend-item" style="color: #f87171;">
-                                <span style="background: var(--accent-red);"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
+                            <div class="legend-item" style="color: var(--text-secondary);">
+                                <span style="background: #64748b;"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
                             </div>
                         </div>
                     </div>
@@ -1300,7 +1303,7 @@ function render_nav_icon(string $type): string
             <div class="topic-strip" role="group" aria-label="Filtros rápidos por tópico">
                 <button type="button" class="topic-card" data-filtro="medicamento" data-label="Medicamento Controlado" onclick="alternarFiltroTopico('medicamento', 'Medicamento Controlado', this)">
                     <div class="topic-card-left">
-                        <span class="topic-card-icon"><?php echo render_nav_icon('shield'); ?></span>
+                        <span class="topic-card-icon"><?php echo render_nav_icon('clock'); ?></span>
                         <div>
                             <div class="topic-card-title">Medicamento Controlado</div>
                             <div class="topic-card-sub">Filtrar inscritos monitorados</div>
