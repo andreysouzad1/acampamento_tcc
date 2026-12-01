@@ -381,7 +381,7 @@ $sidebarItems = array_merge([
             z-index: 35;
         }
 
-        /* Cabeçalho da Página */
+        /* Cabeçalho igual ao padrão das demais telas */
         .page-header {
             position: relative;
             background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
@@ -389,7 +389,10 @@ $sidebarItems = array_merge([
             border-radius: 8px;
             padding: 24px 28px;
             margin-bottom: 22px;
-            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
             overflow: hidden;
         }
         .page-header::before {
@@ -413,70 +416,73 @@ $sidebarItems = array_merge([
             color: var(--text-muted);
             margin: 0;
         }
-
-        /* Cartões Estruturais */
-        .section-card {
-            width: 100%;
-            background: var(--bg-card);
-            padding: 22px;
-            border-radius: 8px;
-            border: 1px solid var(--border-subtle);
-            margin-bottom: 24px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-        }
-        .section-card:last-child {
-            margin-bottom: 0;
-        }
-        .card-header {
+        .header-actions {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 14px;
-            border-bottom: 1px solid var(--border-subtle);
-            padding-bottom: 12px;
-        }
-        .card-header-title {
-            display: flex;
-            align-items: baseline;
             gap: 10px;
             flex-wrap: wrap;
         }
-        .card-header h3 {
-            margin: 0;
-            font-size: 15px;
-            color: var(--text-primary);
-            font-weight: 700;
-        }
-        .total {
-            color: var(--text-muted);
+        .header-counter {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
             font-size: 12px;
             font-weight: 600;
-            padding: 3px 9px;
-            border-radius: 999px;
-            background: var(--bg-elevated);
-            border: 1px solid var(--border-subtle);
+            white-space: nowrap;
         }
-        .card-actions form {
+        .header-actions form {
             margin: 0;
         }
 
-        /* Barra de Pesquisa no mesmo padrão da Comunicação */
+        .btn-silver {
+            height: 34px;
+            padding: 0 14px;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            color: #090b0f;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            white-space: nowrap;
+        }
+        .btn-silver:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+        }
+
+        .alert-error {
+            background: rgba(153, 27, 27, 0.22);
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            color: #fecaca;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* Barra de Ação e Pesquisa igual à Comunicação */
         .action-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             background: var(--bg-sidebar);
             padding: 13px 16px;
-            border-radius: 6px 6px 0 0;
+            border-radius: 8px 8px 0 0;
             border: 1px solid var(--border-subtle);
             border-bottom: none;
             gap: 15px;
             flex-wrap: wrap;
         }
         .action-bar strong {
-            font-size: 13.5px;
+            font-size: 14px;
             color: var(--text-primary);
         }
         .search-box input {
@@ -499,60 +505,23 @@ $sidebarItems = array_merge([
             box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
         }
 
-        /* Botão Prata/Metal alinhado à base do logotipo */
-        .btn-silver {
-            height: 38px;
-            padding: 0 16px;
-            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
-            color: #090b0f;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-        }
-        .btn-silver:hover {
-            background: #ffffff;
-            border-color: #ffffff;
-        }
-        .btn-silver:active {
-            transform: translateY(1px);
-        }
-
-        .alert-error {
-            background: rgba(153, 27, 27, 0.22);
-            border: 1px solid rgba(223, 25, 25, 0.45);
-            color: #fecaca;
-            padding: 12px 15px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-            text-align: center;
-            font-size: 13px;
-            font-weight: 500;
-        }
-
-        .restricted-note {
-            color: var(--text-muted);
-            font-size: 12.5px;
-            margin: 0 0 16px 0;
-            line-height: 1.45;
-        }
-
-        /* Tabela Padronizada */
-        .table-scroll {
-            width: 100%;
-            overflow-x: auto;
+        /* Tabela igual ao padrão das demais telas */
+        .card-table {
+            background: var(--bg-card);
+            border-radius: 0 0 8px 8px;
             border: 1px solid var(--border-subtle);
-            border-radius: 0 0 6px 6px;
+            overflow-x: auto;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
         }
-        .table-scroll.standalone {
-            border-radius: 6px;
+        .card-table.standalone {
+            border-radius: 8px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
         }
         th, td {
             padding: 12px 14px;
@@ -587,11 +556,8 @@ $sidebarItems = array_merge([
         .empty-state {
             color: var(--text-muted);
             text-align: center;
-            padding: 24px 12px;
+            padding: 28px 14px;
             font-size: 13px;
-            background: var(--bg-sidebar);
-            border: 1px solid var(--border-subtle);
-            border-radius: 6px;
         }
 
         .system-footer {
@@ -623,18 +589,9 @@ $sidebarItems = array_merge([
                 padding: 18px 16px;
             }
             .page-header {
+                flex-direction: column;
+                align-items: flex-start;
                 padding: 20px;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .section-card {
-                padding: 16px;
-            }
-            .card-actions,
-            .card-actions form,
-            .btn-silver {
-                width: 100%;
             }
             .search-box {
                 width: 100%;
@@ -695,62 +652,58 @@ $sidebarItems = array_merge([
                 </button>
             </div>
 
-            <header class="page-header">
-                <h1>Equipe de Cozinha</h1>
-                <p>Inscritos com restrições alimentares informadas</p>
-            </header>
+            <div class="page-header">
+                <div>
+                    <h1>Equipe de Cozinha</h1>
+                    <p>Inscritos com restrições alimentares informadas</p>
+                </div>
+                <div class="header-actions">
+                    <div class="header-counter"><?php echo count($inscritos); ?> inscrito(s)</div>
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" value="<?php echo escape_html(csrf_token()); ?>">
+                        <input type="hidden" name="acao" value="exportar_pdf">
+                        <button class="btn-silver" type="submit">Sincronizar e Baixar PDF</button>
+                    </form>
+                </div>
+            </div>
 
             <?php if ($erro !== ''): ?><div class="alert-error" role="alert"><?php echo escape_html($erro); ?></div><?php endif; ?>
 
-            <section class="section-card">
-                <div class="card-header">
-                    <div class="card-header-title">
-                        <h3>Restrições Alimentares</h3>
-                        <span class="total"><?php echo count($inscritos); ?> inscrito(s)</span>
-                    </div>
-                    <div class="card-actions">
-                        <form method="post">
-                            <input type="hidden" name="csrf_token" value="<?php echo escape_html(csrf_token()); ?>">
-                            <input type="hidden" name="acao" value="exportar_pdf">
-                            <button class="btn-silver" type="submit">Sincronizar e Baixar PDF</button>
-                        </form>
+            <?php if (!$inscritos): ?>
+                <div class="card-table standalone">
+                    <div class="empty-state">Nenhum inscrito informou restrição alimentar.</div>
+                </div>
+            <?php else: ?>
+                <div class="action-bar">
+                    <strong>Restrições Alimentares</strong>
+                    <div class="search-box">
+                        <input type="text" id="filtroCozinha" placeholder="Pesquisar nome ou restrição..." onkeyup="filtrarCozinha()">
                     </div>
                 </div>
-                <p class="restricted-note">A lista é consultada diretamente no banco. O PDF refaz a consulta no momento da exportação.</p>
-                <?php if (!$inscritos): ?>
-                    <div class="empty-state">Nenhum inscrito informou restrição alimentar.</div>
-                <?php else: ?>
-                    <div class="action-bar">
-                        <strong>Buscar Inscrito ou Restrição</strong>
-                        <div class="search-box">
-                            <input type="text" id="filtroCozinha" placeholder="Pesquisar nome ou restrição..." onkeyup="filtrarCozinha()">
-                        </div>
-                    </div>
-                    <div class="table-scroll">
-                        <table id="tabelaCozinha">
-                            <thead>
-                                <tr>
-                                    <th>Nome</th>
-                                    <th>Restrição alimentar / descrição</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            <?php foreach ($inscritos as $inscrito): ?>
-                                <?php
-                                    $nomeInscrito = (string) ($inscrito['nome'] ?? '');
-                                    $descricaoRestricao = setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null);
-                                    $textoBusca = mb_strtolower($nomeInscrito . ' ' . $descricaoRestricao, 'UTF-8');
-                                ?>
-                                <tr data-busca="<?php echo htmlspecialchars($textoBusca, ENT_QUOTES, 'UTF-8'); ?>">
-                                    <td><?php echo escape_html($nomeInscrito); ?></td>
-                                    <td><?php echo escape_html($descricaoRestricao); ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </section>
+                <div class="card-table">
+                    <table id="tabelaCozinha">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Restrição alimentar / descrição</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($inscritos as $inscrito): ?>
+                            <?php
+                                $nomeInscrito = (string) ($inscrito['nome'] ?? '');
+                                $descricaoRestricao = setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null);
+                                $textoBusca = mb_strtolower($nomeInscrito . ' ' . $descricaoRestricao, 'UTF-8');
+                            ?>
+                            <tr data-busca="<?php echo htmlspecialchars($textoBusca, ENT_QUOTES, 'UTF-8'); ?>">
+                                <td><?php echo escape_html($nomeInscrito); ?></td>
+                                <td><?php echo escape_html($descricaoRestricao); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
 
             <footer class="system-footer">
                 Acampamento "No Limite com Cristo" • Plataforma interna de gestão
