@@ -158,12 +158,16 @@ $sidebarItems = array_merge([
             --bg-card: #0c0e12;
             --bg-card-hover: #12151d;
             --bg-elevated: #141820;
+            --bg-input: #07080b;
             --border-subtle: #1e222b;
             --border-strong: #2d3444;
+            --border-input: #272c38;
             --accent-red: #c81414;
             --accent-red-hover: #df1919;
             --accent-red-soft: rgba(200, 20, 20, 0.16);
             --silver-highlight: #e2e8f0;
+            --silver-btn: #cbd5e1;
+            --silver-btn-hover: #f1f5f9;
             --text-primary: #f3f4f6;
             --text-secondary: #cbd5e1;
             --text-muted: #8b93a1;
@@ -458,21 +462,63 @@ $sidebarItems = array_merge([
             margin: 0;
         }
 
-        .btn-primary {
+        /* Barra de Pesquisa no mesmo padrão da Comunicação */
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-sidebar);
+            padding: 13px 16px;
+            border-radius: 6px 6px 0 0;
+            border: 1px solid var(--border-subtle);
+            border-bottom: none;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .action-bar strong {
+            font-size: 13.5px;
+            color: var(--text-primary);
+        }
+        .search-box input {
+            padding: 8px 12px;
+            width: 280px;
+            max-width: 100%;
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .search-box input::placeholder {
+            color: #5c6472;
+        }
+        .search-box input:focus {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
+        }
+
+        /* Botão Prata/Metal alinhado à base do logotipo */
+        .btn-silver {
             height: 38px;
             padding: 0 16px;
-            background: var(--accent-red);
-            color: #ffffff;
-            border: none;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            color: #090b0f;
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
             font: inherit;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            transition: background-color 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
         }
-        .btn-primary:hover {
-            background: var(--accent-red-hover);
+        .btn-silver:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+        }
+        .btn-silver:active {
+            transform: translateY(1px);
         }
 
         .alert-error {
@@ -499,6 +545,9 @@ $sidebarItems = array_merge([
             width: 100%;
             overflow-x: auto;
             border: 1px solid var(--border-subtle);
+            border-radius: 0 0 6px 6px;
+        }
+        .table-scroll.standalone {
             border-radius: 6px;
         }
         table {
@@ -584,7 +633,13 @@ $sidebarItems = array_merge([
             }
             .card-actions,
             .card-actions form,
-            .btn-primary {
+            .btn-silver {
+                width: 100%;
+            }
+            .search-box {
+                width: 100%;
+            }
+            .search-box input {
                 width: 100%;
             }
         }
@@ -657,7 +712,7 @@ $sidebarItems = array_merge([
                         <form method="post">
                             <input type="hidden" name="csrf_token" value="<?php echo escape_html(csrf_token()); ?>">
                             <input type="hidden" name="acao" value="exportar_pdf">
-                            <button class="btn-primary" type="submit">Sincronizar e Baixar PDF</button>
+                            <button class="btn-silver" type="submit">Sincronizar e Baixar PDF</button>
                         </form>
                     </div>
                 </div>
@@ -665,8 +720,14 @@ $sidebarItems = array_merge([
                 <?php if (!$inscritos): ?>
                     <div class="empty-state">Nenhum inscrito informou restrição alimentar.</div>
                 <?php else: ?>
+                    <div class="action-bar">
+                        <strong>Buscar Inscrito ou Restrição</strong>
+                        <div class="search-box">
+                            <input type="text" id="filtroCozinha" placeholder="Pesquisar nome ou restrição..." onkeyup="filtrarCozinha()">
+                        </div>
+                    </div>
                     <div class="table-scroll">
-                        <table>
+                        <table id="tabelaCozinha">
                             <thead>
                                 <tr>
                                     <th>Nome</th>
@@ -675,9 +736,14 @@ $sidebarItems = array_merge([
                             </thead>
                             <tbody>
                             <?php foreach ($inscritos as $inscrito): ?>
-                                <tr>
-                                    <td><?php echo escape_html((string) $inscrito['nome']); ?></td>
-                                    <td><?php echo escape_html(setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null)); ?></td>
+                                <?php
+                                    $nomeInscrito = (string) ($inscrito['nome'] ?? '');
+                                    $descricaoRestricao = setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null);
+                                    $textoBusca = mb_strtolower($nomeInscrito . ' ' . $descricaoRestricao, 'UTF-8');
+                                ?>
+                                <tr data-busca="<?php echo htmlspecialchars($textoBusca, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <td><?php echo escape_html($nomeInscrito); ?></td>
+                                    <td><?php echo escape_html($descricaoRestricao); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -721,6 +787,20 @@ $sidebarItems = array_merge([
             setSidebarOpen(false);
         }
     });
+
+    function filtrarCozinha() {
+        const input = document.getElementById("filtroCozinha");
+        if (!input) return;
+        const termo = input.value.toLowerCase();
+        const linhas = document.querySelectorAll("#tabelaCozinha tbody tr");
+
+        linhas.forEach(linha => {
+            const dados = linha.getAttribute("data-busca");
+            if (dados !== null) {
+                linha.style.display = dados.includes(termo) ? "" : "none";
+            }
+        });
+    }
 </script>
 
 </body>
