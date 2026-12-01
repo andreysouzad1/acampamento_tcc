@@ -119,107 +119,408 @@ $total_alergias = (int) ($conn->query($sql_alergia)->fetch_assoc()['total'] ?? 0
 // Participantes com Medicamento Controlado
 $sql_med = "SELECT COUNT(*) as total FROM inscricoes WHERE medicamento_controlado = 'Sim'";
 $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
+
+$logoCandidates = [
+    'assets/img/acampamento_img.png',
+    'acampamento_img.png',
+];
+$logoPath = $logoCandidates[0];
+foreach ($logoCandidates as $candidate) {
+    if (is_file(__DIR__ . '/' . $candidate)) {
+        $logoPath = $candidate;
+        break;
+    }
+}
+
+$podeEnfermagem = user_can_access_page($conn, 'enfermagem');
+$podeCozinha = user_can_access_page($conn, 'cozinha');
+$isSuperAdmin = (($_SESSION['usuario_perfil'] ?? '') === 'SuperAdmin');
+$nomeUsuario = (string) ($_SESSION['usuario_nome'] ?? 'Usuário');
+$perfilUsuario = (string) ($_SESSION['usuario_perfil'] ?? '');
+
+$otherSidebarItems = [
+    [
+        'href' => 'formulario.php',
+        'icon' => '📝',
+        'label' => 'Nova Inscrição',
+        'visible' => true,
+    ],
+    [
+        'href' => 'dashboard.php',
+        'icon' => '📊',
+        'label' => 'Painel Geral',
+        'visible' => true,
+    ],
+    [
+        'href' => 'comunicacao.php',
+        'icon' => '💬',
+        'label' => 'Comunicação',
+        'visible' => true,
+    ],
+    [
+        'href' => 'buscar_mala.php',
+        'icon' => '🧳',
+        'label' => 'Malas',
+        'visible' => true,
+    ],
+    [
+        'href' => 'enfermagem.php',
+        'icon' => '🩺',
+        'label' => 'Enfermagem',
+        'visible' => $podeEnfermagem,
+    ],
+    [
+        'href' => 'cozinha.php',
+        'icon' => '🍽️',
+        'label' => 'Cozinha',
+        'visible' => $podeCozinha,
+    ],
+    [
+        'href' => 'admin_usuarios.php',
+        'icon' => '👥',
+        'label' => 'Usuários',
+        'visible' => $isSuperAdmin,
+    ],
+    [
+        'href' => 'logs_auditoria.php',
+        'icon' => '🛡️',
+        'label' => 'Auditoria',
+        'visible' => $isSuperAdmin,
+    ],
+];
+
+$otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
+usort($otherSidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], $b['label']));
+
+$sidebarItems = array_merge([
+    [
+        'href' => 'home.php',
+        'icon' => '🏠',
+        'label' => 'Início',
+        'active' => false,
+    ],
+], array_map(static fn(array $item): array => $item + ['active' => $item['href'] === 'dashboard.php'], $otherSidebarItems));
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
     <title>Painel Geral - Acampamento "No Limite com Cristo"</title>
     <style>
+        :root {
+            color-scheme: dark;
+            --bg-page: #050608;
+            --bg-sidebar: #090b0f;
+            --bg-card: #0c0e12;
+            --bg-card-hover: #12151d;
+            --bg-elevated: #141820;
+            --bg-input: #07080b;
+            --border-subtle: #1e222b;
+            --border-strong: #2d3444;
+            --border-input: #272c38;
+            --accent-red: #c81414;
+            --accent-red-hover: #df1919;
+            --accent-red-soft: rgba(200, 20, 20, 0.16);
+            --silver-highlight: #e2e8f0;
+            --silver-btn: #cbd5e1;
+            --silver-btn-hover: #f1f5f9;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #8b93a1;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f9;
             margin: 0;
-            padding: 20px;
-            color: #333;
+            min-height: 100vh;
+            background: var(--bg-page);
+            color: var(--text-secondary);
+        }
+
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 256px;
+            flex-shrink: 0;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 40;
+            transition: transform 0.2s ease;
+        }
+
+        .sidebar-top {
+            padding: 18px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+        }
+        .sidebar-logo-box {
+            width: 100%;
+            max-width: 148px;
+            padding: 6px;
+            border-radius: 8px;
+            background: #000000;
+            border: 1px solid var(--border-subtle);
+        }
+        .sidebar-logo-box img {
+            display: block;
+            width: 100%;
+            max-height: 92px;
+            object-fit: contain;
+        }
+        .sidebar-brand-title {
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .sidebar-brand-sub {
+            color: var(--text-muted);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .sidebar-nav {
+            padding: 14px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .sidebar-link:hover {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+        }
+        .sidebar-link.active {
+            background: var(--accent-red-soft);
+            color: var(--text-primary);
+            border-color: rgba(200, 20, 20, 0.45);
+            font-weight: 600;
+        }
+        .nav-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-footer {
+            padding: 12px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .user-badge {
+            padding: 9px 11px;
+            border-radius: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+        }
+        .user-badge-name {
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .user-badge-role {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+        .logout-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            background: rgba(153, 27, 27, 0.22);
+            border: 1px solid rgba(223, 25, 25, 0.4);
+            color: #fecaca;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .logout-link:hover {
+            background: rgba(185, 28, 28, 0.36);
+            color: #ffffff;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 28px 32px;
         }
         .container {
-            max-width: 1000px;
-            background: #ffffff;
-            padding: 30px;
-            margin: auto;
+            width: 100%;
+            max-width: 1160px;
+            margin: 0 auto;
+        }
+
+        .mobile-topbar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            padding: 10px 14px;
+            margin-bottom: 20px;
         }
-
-        /* Menu superior de navegação padronizado */
-        .top-nav {
+        .mobile-brand {
             display: flex;
-            justify-content: flex-end;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 10px;
-            margin-bottom: 25px;
+            color: var(--text-primary);
+            font-size: 13.5px;
+            font-weight: 700;
         }
-        .top-nav a {
-            background-color: #e2e8f0;
-            color: #334155;
-            padding: 8px 14px;
+        .mobile-brand img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
             border-radius: 4px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-            transition: background 0.2s;
+            background: #000000;
+            padding: 2px;
+            border: 1px solid var(--border-subtle);
         }
-        .top-nav a:hover, .top-nav a.active {
-            background-color: #cbd5e1;
-            color: #0f172a;
+        .menu-toggle {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            padding: 7px 11px;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
         }
-        .top-nav a.logout {
-            background-color: #fee2e2;
-            color: #b91c1c;
-        }
-        .top-nav a.logout:hover {
-            background-color: #fecaca;
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 35;
         }
 
-        /* Cabeçalho centralizado padronizado */
+        /* Cabeçalho igual ao padrão das demais telas */
         .page-header {
-            text-align: center;
-            margin-bottom: 25px;
+            position: relative;
+            background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            overflow: hidden;
+        }
+        .page-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), var(--silver-highlight), var(--accent-red), transparent);
         }
         .page-header h1 {
-            font-size: 22px;
-            color: #1e293b;
+            font-size: 21px;
+            color: var(--text-primary);
             margin: 0 0 6px 0;
-            font-weight: bold;
+            font-weight: 700;
+            letter-spacing: -0.01em;
         }
         .page-header p {
             font-size: 13px;
-            color: #64748b;
+            color: var(--text-muted);
             margin: 0;
+        }
+        .header-counter {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
         }
 
         .metrics-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 25px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
         }
         .metric-card {
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 6px;
-            border: 1px solid #e2e8f0;
+            background: var(--bg-card);
+            padding: 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
         }
         .metric-card h4 {
             margin: 0 0 8px 0;
             font-size: 11px;
-            color: #64748b;
+            color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            font-weight: bold;
+            letter-spacing: 0.06em;
+            font-weight: 700;
         }
         .metric-card .big-number {
             font-size: 28px;
-            font-weight: bold;
-            color: #1e293b;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .metric-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
         }
 
-        /* Três botões rápidos alinhados lado a lado */
         .quick-filters {
             display: flex;
             align-items: center;
@@ -228,34 +529,37 @@ $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
             flex-wrap: wrap;
         }
         .btn-quick {
-            background-color: #f8fafc;
-            color: #334155;
-            border: 1px solid #cbd5e1;
-            padding: 6px 12px;
-            border-radius: 4px;
+            background-color: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            padding: 7px 13px;
+            border-radius: 6px;
+            font: inherit;
             font-size: 12px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
         }
         .btn-quick:hover {
-            background-color: #e2e8f0;
-            color: #0f172a;
+            background-color: var(--bg-card-hover);
+            color: var(--text-primary);
+            border-color: var(--silver-highlight);
         }
         .btn-quick.is-active {
-            background-color: #3b82f6;
-            border-color: #2563eb;
-            color: #ffffff;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            border-color: #e2e8f0;
+            color: #090b0f;
+            font-weight: 700;
         }
 
-        /* Painel dinâmico exibido apenas quando um dos botões é clicado */
         .dynamic-panel {
             display: none;
-            background: #ffffff;
+            background: var(--bg-card);
             padding: 20px;
-            border-radius: 6px;
-            border: 1px solid #e2e8f0;
-            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 22px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
         }
         .panel-section {
             display: none;
@@ -265,28 +569,36 @@ $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
             justify-content: space-between;
             align-items: center;
             gap: 12px;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
         }
         .panel-header h3 {
             margin: 0;
             font-size: 14px;
-            color: #1e293b;
-            font-weight: bold;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+        .panel-header span {
+            font-weight: 500;
+            font-size: 12px;
+            color: var(--text-muted);
         }
         .btn-hide {
-            background-color: #e2e8f0;
-            color: #334155;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
+            background-color: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            padding: 6px 11px;
+            border-radius: 6px;
+            font: inherit;
             font-size: 12px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background-color 0.15s, color 0.15s;
         }
         .btn-hide:hover {
-            background-color: #cbd5e1;
-            color: #0f172a;
+            background-color: var(--bg-card-hover);
+            color: var(--text-primary);
         }
 
         .progress-bar-container {
@@ -294,23 +606,26 @@ $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
             height: 16px;
             border-radius: 8px;
             overflow: hidden;
-            background: #e2e8f0;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
             gap: 2px;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
         .progress-fem {
             background: #ec4899;
             height: 100%;
         }
         .progress-masc {
-            background: #3b82f6;
+            background: var(--accent-red);
             height: 100%;
         }
         .gender-legend {
             display: flex;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 600;
         }
         .legend-item span {
             display: inline-block;
@@ -322,93 +637,102 @@ $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
 
         .shirt-grid {
             display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 8px;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 10px;
             text-align: center;
         }
         .shirt-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            padding: 8px;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 8px;
             border-radius: 6px;
         }
         .shirt-box span {
             display: block;
             font-size: 11px;
-            color: #64748b;
-            font-weight: bold;
+            color: var(--text-muted);
+            font-weight: 700;
             margin-bottom: 4px;
         }
         .shirt-box strong {
-            font-size: 16px;
-            color: #1e293b;
+            font-size: 17px;
+            color: var(--text-primary);
         }
 
         .neighborhood-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
         }
         .neighborhood-row {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 5px;
         }
         .neighborhood-info {
             display: flex;
             justify-content: space-between;
             font-size: 13px;
-            font-weight: bold;
-            color: #334155;
+            font-weight: 600;
+            color: var(--text-secondary);
         }
         .neighborhood-bar-bg {
-            background: #e2e8f0;
-            border-radius: 4px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
             height: 10px;
             width: 100%;
             overflow: hidden;
         }
         .neighborhood-bar-fill {
-            background: #3b82f6;
+            background: linear-gradient(90deg, var(--accent-red) 0%, var(--silver-highlight) 100%);
             height: 100%;
-            border-radius: 4px;
+            border-radius: 6px;
         }
 
         .action-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #f8fafc;
-            padding: 12px 15px;
-            border-radius: 6px 6px 0 0;
-            border: 1px solid #e2e8f0;
+            background: var(--bg-sidebar);
+            padding: 13px 16px;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid var(--border-subtle);
             border-bottom: none;
             gap: 15px;
             flex-wrap: wrap;
         }
         .action-bar strong {
             font-size: 14px;
-            color: #1e293b;
+            color: var(--text-primary);
         }
         .search-box input {
             padding: 8px 12px;
-            width: 260px;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
+            width: 280px;
+            max-width: 100%;
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
             font-size: 13px;
             outline: none;
-            background: #ffffff;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .search-box input::placeholder {
+            color: #5c6472;
         }
         .search-box input:focus {
-            border-color: #3b82f6;
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
         }
 
         .card-table {
-            background: #ffffff;
-            border-radius: 0 0 6px 6px;
-            border: 1px solid #e2e8f0;
+            background: var(--bg-card);
+            border-radius: 0 0 8px 8px;
+            border: 1px solid var(--border-subtle);
             overflow-x: auto;
-            margin-bottom: 25px;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
         }
         table {
             width: 100%;
@@ -418,265 +742,424 @@ $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
             white-space: nowrap;
         }
         th {
-            background: #f8fafc;
-            color: #475569;
+            background: var(--bg-sidebar);
+            color: var(--text-muted);
             padding: 12px 14px;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            border-bottom: 1px solid #e2e8f0;
+            letter-spacing: 0.06em;
+            border-bottom: 1px solid var(--border-subtle);
         }
         td {
             padding: 12px 14px;
-            border-bottom: 1px solid #eee;
-            color: #334155;
+            border-bottom: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
             vertical-align: middle;
         }
-        tr:hover { background-color: #f8fafc; }
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        tbody tr:hover {
+            background-color: var(--bg-card-hover);
+        }
 
         .badge {
             display: inline-block;
             padding: 3px 8px;
             border-radius: 4px;
             font-size: 11px;
-            font-weight: bold;
+            font-weight: 700;
         }
-        .badge-pending { background: #fef3c7; color: #b45309; }
-        .badge-paid { background: #dcfce7; color: #15803d; }
-        .badge-alert { background: #fee2e2; color: #b91c1c; }
-        .badge-normal { background: #f1f5f9; color: #64748b; }
-        .codigo-badge { font-family: monospace; background: #e2e8f0; padding: 3px 6px; border-radius: 4px; font-weight: bold; color: #334155; }
-        
-        .btn-acao {
-            padding: 4px 8px;
+        .badge-pending {
+            background: rgba(217, 119, 6, 0.18);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fcd34d;
+        }
+        .badge-paid {
+            background: rgba(21, 128, 61, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #86efac;
+        }
+        .badge-alert {
+            background: rgba(153, 27, 27, 0.25);
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            color: #fecaca;
+        }
+        .badge-normal {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+        }
+        .codigo-badge {
+            font-family: monospace;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            padding: 3px 7px;
             border-radius: 4px;
-            font-size: 11px;
-            font-weight: bold;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .btn-acao {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
             text-decoration: none;
             margin-right: 4px;
             display: inline-block;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
         }
-        .btn-editar { background: #3b82f6; color: white; }
-        .btn-editar:hover { background: #2563eb; }
-        .btn-excluir { background: #dc2626; color: white; }
-        .btn-excluir:hover { background: #b91c1c; }
-        button.btn-acao { border: 0; cursor: pointer; }
+        .btn-editar {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+        }
+        .btn-editar:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--silver-highlight);
+        }
+        .btn-excluir {
+            background: rgba(153, 27, 27, 0.24);
+            color: #fecaca;
+            border: 1px solid rgba(223, 25, 25, 0.45);
+        }
+        .btn-excluir:hover {
+            background: rgba(185, 28, 28, 0.42);
+            color: #ffffff;
+        }
+        button.btn-acao {
+            cursor: pointer;
+        }
+
+        .system-footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 18px;
+            margin-top: 28px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .sidebar-backdrop.open {
+                display: block;
+            }
+            .mobile-topbar {
+                display: flex;
+            }
+            .main-content {
+                padding: 18px 16px;
+            }
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 20px;
+            }
+            .search-box {
+                width: 100%;
+            }
+            .search-box input {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .shirt-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
     </style>
     <link rel="stylesheet" href="navigation.css">
 </head>
 <body>
 
-<div class="container">
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- Menu Superior Padronizado -->
-    <div class="top-nav">
-        <a href="home.php">Início</a>
-        <a href="formulario.php">Nova Inscrição</a>
-        <a href="dashboard.php" class="active">Painel Geral</a>
-        <a href="comunicacao.php">Comunicação</a>
-        <a href="buscar_mala.php">Malas</a>
-        <?php if (user_can_access_page($conn, 'enfermagem')): ?><a href="enfermagem.php">Enfermagem</a><?php endif; ?>
-        <?php if (user_can_access_page($conn, 'cozinha')): ?><a href="cozinha.php">Cozinha</a><?php endif; ?>
-        <?php if (($_SESSION['usuario_perfil'] ?? '') === 'SuperAdmin'): ?>
-            <a href="admin_usuarios.php">Usuários</a>
-            <a href="logs_auditoria.php">Auditoria</a>
-        <?php endif; ?>
-        <a href="logout.php" class="logout">Sair</a>
-    </div>
-
-    <!-- Cabeçalho Centralizado Padronizado -->
-    <div class="page-header">
-        <h1>Painel Geral de Gestão</h1>
-        <p>Acompanhe as métricas, restrições e base de dados completa das inscrições</p>
-    </div>
-    
-    <?php if (isset($erro_exclusao)): ?>
-        <div style="background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 4px; margin-bottom: 20px; text-align: center; font-weight: bold;">
-            <?php echo h($erro_exclusao); ?>
-        </div>
-    <?php endif; ?>
-
-    <div class="metrics-grid">
-        <div class="metric-card">
-            <h4>Total de Inscritos</h4>
-            <div class="big-number"><?php echo (int) $total_inscritos; ?></div>
-            <span style="font-size: 11px; color: #64748b; margin-top: 5px;">Pendentes: <strong style="color: #b45309;"><?php echo (int) $total_pendentes; ?></strong></span>
-        </div>
-        <div class="metric-card">
-            <h4>Uso de Medicamento</h4>
-            <div class="big-number" style="color: #7c3aed;"><?php echo (int) $total_med; ?></div>
-            <span style="font-size: 11px; color: #64748b; margin-top: 5px;">Participantes monitorados</span>
-        </div>
-        <div class="metric-card">
-            <h4>Alergias Registradas</h4>
-            <div class="big-number" style="color: #dc2626;"><?php echo (int) $total_alergias; ?></div>
-            <span style="font-size: 11px; color: #64748b; margin-top: 5px;">Requer atenção médica</span>
-        </div>
-        <div class="metric-card">
-            <h4>Restrições Alimentares</h4>
-            <div class="big-number" style="color: #d97706;"><?php echo (int) $total_restricoes; ?></div>
-            <span style="font-size: 11px; color: #64748b; margin-top: 5px;">Avisos enviados à cozinha</span>
-        </div>
-    </div>
-
-    <!-- Três botões compactos alinhados lado a lado -->
-    <div class="quick-filters" aria-label="Atalhos de estatísticas">
-        <button type="button" id="quick-genero" class="btn-quick" onclick="alternarSecao('secao-genero', this)">Gênero</button>
-        <button type="button" id="quick-bairros" class="btn-quick" onclick="alternarSecao('secao-bairros', this)">Bairros</button>
-        <button type="button" id="quick-camisas" class="btn-quick" onclick="alternarSecao('secao-camisas', this)">Camisetas</button>
-    </div>
-
-    <!-- Painel dinâmico exibido apenas quando um botão é selecionado -->
-    <div id="painel-estatisticas" class="dynamic-panel">
-        <!-- Gênero -->
-        <div id="secao-genero" class="panel-section">
-            <div class="panel-header">
-                <h3>Distribuição por Gênero <span style="font-weight: normal; font-size: 12px; color: #64748b;">(Total: <?php echo (int) $total_inscritos; ?> participantes)</span></h3>
-                <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
-            </div>
-            <div class="progress-bar-container">
-                <div class="progress-fem" style="width: <?php echo (int) $perc_fem; ?>%;" title="Mulheres: <?php echo (int) $fem; ?> (<?php echo (int) $perc_fem; ?>%)"></div>
-                <div class="progress-masc" style="width: <?php echo (int) $perc_masc; ?>%;" title="Homens: <?php echo (int) $masc; ?> (<?php echo (int) $perc_masc; ?>%)"></div>
-            </div>
-            <div class="gender-legend">
-                <div class="legend-item" style="color: #db2777;">
-                    <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo (int) $fem; ?></strong> (<?php echo (int) $perc_fem; ?>%)
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegação lateral do sistema">
+        <div>
+            <div class="sidebar-top">
+                <div class="sidebar-logo-box">
+                    <img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt='Logotipo Acampamento "No Limite com Cristo"'>
                 </div>
-                <div class="legend-item" style="color: #2563eb;">
-                    <span style="background: #3b82f6;"></span> Homens: <strong><?php echo (int) $masc; ?></strong> (<?php echo (int) $perc_masc; ?>%)
-                </div>
+                <div class="sidebar-brand-title">No Limite com Cristo</div>
+                <div class="sidebar-brand-sub">Plataforma interna</div>
             </div>
-        </div>
 
-        <!-- Bairros -->
-        <div id="secao-bairros" class="panel-section">
-            <div class="panel-header">
-                <h3>Distribuição por Bairro - Estado <span style="font-weight: normal; font-size: 12px; color: #64748b;">(Mapeamento regional)</span></h3>
-                <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
-            </div>
-            <div class="neighborhood-list">
-                <?php if (!empty($lista_bairros)): ?>
-                    <?php foreach ($lista_bairros as $localizacao => $qtd): ?>
-                        <?php
-                            $largura_barra = $maior_bairro_total > 0 ? round(($qtd / $maior_bairro_total) * 100) : 0;
-                        ?>
-                        <div class="neighborhood-row">
-                            <div class="neighborhood-info">
-                                <span><?php echo h($localizacao); ?></span>
-                                <span><?php echo (int) $qtd; ?> participante(s)</span>
-                            </div>
-                            <div class="neighborhood-bar-bg">
-                                <div class="neighborhood-bar-fill" style="width: <?php echo (int) $largura_barra; ?>%;"></div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php else: ?>
-                    <p style="font-size: 13px; color: #64748b; text-align: center; margin: 10px 0;">Nenhum bairro cadastrado.</p>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Camisetas -->
-        <div id="secao-camisas" class="panel-section">
-            <div class="panel-header">
-                <h3>Controle de Tamanhos de Camisetas <span style="font-weight: normal; font-size: 12px; color: #64748b;">(Total de pedidos contabilizados)</span></h3>
-                <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
-            </div>
-            <div class="shirt-grid">
-                <?php foreach ($totais_camisas as $tamanho => $quantidade): ?>
-                    <div class="shirt-box">
-                        <span><?php echo h($tamanho); ?></span>
-                        <strong><?php echo (int) $quantidade; ?></strong>
-                    </div>
+            <nav class="sidebar-nav">
+                <?php foreach ($sidebarItems as $item): ?>
+                    <a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>" class="sidebar-link<?php echo $item['active'] ? ' active' : ''; ?>">
+                        <span class="nav-icon" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    </a>
                 <?php endforeach; ?>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-badge">
+                <div class="user-badge-name"><?php echo htmlspecialchars($nomeUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="user-badge-role"><?php echo htmlspecialchars($perfilUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
             </div>
+            <a href="logout.php" class="logout-link">
+                <span aria-hidden="true">↪</span>
+                <span>Sair</span>
+            </a>
         </div>
-    </div>
+    </aside>
 
-    <div class="action-bar">
-        <strong>Base de Dados Completa - Inscrições</strong>
-        <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="filtrarTabela()">
-        </div>
-    </div>
+    <main class="main-content">
+        <div class="container">
+            <div class="mobile-topbar">
+                <div class="mobile-brand">
+                    <img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt="Logo">
+                    <span>No Limite com Cristo</span>
+                </div>
+                <button type="button" class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false">
+                    ☰ Menu
+                </button>
+            </div>
 
-    <div class="card-table">
-        <table id="tabelaInscritos">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nome</th>
-                    <th>CPF</th>
-                    <th>Gênero</th>
-                    <th>Código da Mala</th>
-                    <th>Camisa</th>
-                    <th>Restrição Alimentar</th>
-                    <th>Alergia</th>
-                    <th>Med. Controlado</th>
-                    <th>Status Pagamento</th>
-                    <th style="text-align: center;">Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if ($total_inscritos > 0): ?>
-                    <?php while ($row = $result->fetch_assoc()): ?>
+            <div class="page-header">
+                <div>
+                    <h1>Painel Geral de Gestão</h1>
+                    <p>Acompanhe as métricas, restrições e base de dados completa das inscrições</p>
+                </div>
+                <div class="header-counter"><?php echo (int) $total_inscritos; ?> inscrito(s)</div>
+            </div>
+
+            <?php if (isset($erro_exclusao)): ?>
+                <div style="background: rgba(153, 27, 27, 0.22); border: 1px solid rgba(223, 25, 25, 0.45); color: #fecaca; padding: 12px 15px; border-radius: 6px; margin-bottom: 20px; text-align: center; font-weight: 600;">
+                    <?php echo h($erro_exclusao); ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h4>Total de Inscritos</h4>
+                    <div class="big-number"><?php echo (int) $total_inscritos; ?></div>
+                    <span class="metric-sub">Pendentes: <strong style="color: #fcd34d;"><?php echo (int) $total_pendentes; ?></strong></span>
+                </div>
+                <div class="metric-card">
+                    <h4>Uso de Medicamento</h4>
+                    <div class="big-number" style="color: #c084fc;"><?php echo (int) $total_med; ?></div>
+                    <span class="metric-sub">Participantes monitorados</span>
+                </div>
+                <div class="metric-card">
+                    <h4>Alergias Registradas</h4>
+                    <div class="big-number" style="color: #f87171;"><?php echo (int) $total_alergias; ?></div>
+                    <span class="metric-sub">Requer atenção médica</span>
+                </div>
+                <div class="metric-card">
+                    <h4>Restrições Alimentares</h4>
+                    <div class="big-number" style="color: #fbbf24;"><?php echo (int) $total_restricoes; ?></div>
+                    <span class="metric-sub">Avisos enviados à cozinha</span>
+                </div>
+            </div>
+
+            <!-- Três botões compactos alinhados lado a lado -->
+            <div class="quick-filters" aria-label="Atalhos de estatísticas">
+                <button type="button" id="quick-genero" class="btn-quick" onclick="alternarSecao('secao-genero', this)">Gênero</button>
+                <button type="button" id="quick-bairros" class="btn-quick" onclick="alternarSecao('secao-bairros', this)">Bairros</button>
+                <button type="button" id="quick-camisas" class="btn-quick" onclick="alternarSecao('secao-camisas', this)">Camisetas</button>
+            </div>
+
+            <!-- Painel dinâmico exibido apenas quando um botão é selecionado -->
+            <div id="painel-estatisticas" class="dynamic-panel">
+                <!-- Gênero -->
+                <div id="secao-genero" class="panel-section">
+                    <div class="panel-header">
+                        <h3>Distribuição por Gênero <span>(Total: <?php echo (int) $total_inscritos; ?> participantes)</span></h3>
+                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-fem" style="width: <?php echo (int) $perc_fem; ?>%;" title="Mulheres: <?php echo (int) $fem; ?> (<?php echo (int) $perc_fem; ?>%)"></div>
+                        <div class="progress-masc" style="width: <?php echo (int) $perc_masc; ?>%;" title="Homens: <?php echo (int) $masc; ?> (<?php echo (int) $perc_masc; ?>%)"></div>
+                    </div>
+                    <div class="gender-legend">
+                        <div class="legend-item" style="color: #f472b6;">
+                            <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo (int) $fem; ?></strong> (<?php echo (int) $perc_fem; ?>%)
+                        </div>
+                        <div class="legend-item" style="color: #f87171;">
+                            <span style="background: #c81414;"></span> Homens: <strong><?php echo (int) $masc; ?></strong> (<?php echo (int) $perc_masc; ?>%)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bairros -->
+                <div id="secao-bairros" class="panel-section">
+                    <div class="panel-header">
+                        <h3>Distribuição por Bairro - Estado <span>(Mapeamento regional)</span></h3>
+                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
+                    </div>
+                    <div class="neighborhood-list">
+                        <?php if (!empty($lista_bairros)): ?>
+                            <?php foreach ($lista_bairros as $localizacao => $qtd): ?>
+                                <?php
+                                    $largura_barra = $maior_bairro_total > 0 ? round(($qtd / $maior_bairro_total) * 100) : 0;
+                                ?>
+                                <div class="neighborhood-row">
+                                    <div class="neighborhood-info">
+                                        <span><?php echo h($localizacao); ?></span>
+                                        <span><?php echo (int) $qtd; ?> participante(s)</span>
+                                    </div>
+                                    <div class="neighborhood-bar-bg">
+                                        <div class="neighborhood-bar-fill" style="width: <?php echo (int) $largura_barra; ?>%;"></div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p style="font-size: 13px; color: var(--text-muted); text-align: center; margin: 10px 0;">Nenhum bairro cadastrado.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- Camisetas -->
+                <div id="secao-camisas" class="panel-section">
+                    <div class="panel-header">
+                        <h3>Controle de Tamanhos de Camisetas <span>(Total de pedidos contabilizados)</span></h3>
+                        <button type="button" class="btn-hide" onclick="ocultarPainel()">Ocultar</button>
+                    </div>
+                    <div class="shirt-grid">
+                        <?php foreach ($totais_camisas as $tamanho => $quantidade): ?>
+                            <div class="shirt-box">
+                                <span><?php echo h($tamanho); ?></span>
+                                <strong><?php echo (int) $quantidade; ?></strong>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <strong>Base de Dados Completa - Inscrições</strong>
+                <div class="search-box">
+                    <input type="text" id="searchInput" autocomplete="off" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="filtrarTabela()">
+                </div>
+            </div>
+
+            <div class="card-table">
+                <table id="tabelaInscritos">
+                    <thead>
                         <tr>
-                            <td><?php echo (int) ($row['id'] ?? 0); ?></td>
-                            <td><strong><?php echo h($row['nome'] ?? ''); ?></strong></td>
-                            <td><?php echo h($row['cpf'] ?? ''); ?></td>
-                            <td><?php echo h($row['genero'] ?? ''); ?></td>
-                            <td><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
-                            <td><strong><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
-                            
-                            <td>
-                                <?php if (($row['restricao_alimentar'] ?? '') === 'Sim'): ?>
-                                    <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alimentar'] ?? ''); ?></span>
-                                <?php else: ?>
-                                    <span class="badge badge-normal">Não</span>
-                                <?php endif; ?>
-                            </td>
-
-                            <td>
-                                <?php if (($row['alergia'] ?? '') === 'Sim'): ?>
-                                    <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alergia'] ?? ''); ?></span>
-                                <?php else: ?>
-                                    <span class="badge badge-normal">Não</span>
-                                <?php endif; ?>
-                            </td>
-
-                            <td><?php echo h(($row['medicamento_controlado'] ?? '') !== '' ? $row['medicamento_controlado'] : 'Não'); ?></td>
-
-                            <td>
-                                <?php if (($row['status_pagamento'] ?? '') === 'Pendente'): ?>
-                                    <span class="badge badge-pending">Pendente</span>
-                                <?php else: ?>
-                                    <span class="badge badge-paid">Pago</span>
-                                <?php endif; ?>
-                            </td>
-
-                            <td style="text-align: center;">
-                                <a href="editar.php?id=<?php echo (int) ($row['id'] ?? 0); ?>" class="btn-acao btn-editar">Editar</a>
-                                <form method="post" style="display:inline" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo (int) ($row['id'] ?? 0); ?>?');">
-                                    <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
-                                    <input type="hidden" name="acao" value="excluir">
-                                    <input type="hidden" name="id" value="<?php echo (int) ($row['id'] ?? 0); ?>">
-                                    <button type="submit" class="btn-acao btn-excluir">Excluir</button>
-                                </form>
-                            </td>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>CPF</th>
+                            <th>Gênero</th>
+                            <th>Código da Mala</th>
+                            <th>Camisa</th>
+                            <th>Restrição Alimentar</th>
+                            <th>Alergia</th>
+                            <th>Med. Controlado</th>
+                            <th>Status Pagamento</th>
+                            <th style="text-align: center;">Ações</th>
                         </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="11" style="text-align: center; padding: 30px; color: #64748b;">Nenhuma inscrição encontrada na base de dados.</td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+                    </thead>
+                    <tbody>
+                        <?php if ($total_inscritos > 0): ?>
+                            <?php while ($row = $result->fetch_assoc()): ?>
+                                <tr>
+                                    <td><?php echo (int) ($row['id'] ?? 0); ?></td>
+                                    <td><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
+                                    <td><?php echo h($row['cpf'] ?? ''); ?></td>
+                                    <td><?php echo h($row['genero'] ?? ''); ?></td>
+                                    <td><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
+                                    <td><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
+
+                                    <td>
+                                        <?php if (($row['restricao_alimentar'] ?? '') === 'Sim'): ?>
+                                            <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alimentar'] ?? ''); ?></span>
+                                        <?php else: ?>
+                                            <span class="badge badge-normal">Não</span>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td>
+                                        <?php if (($row['alergia'] ?? '') === 'Sim'): ?>
+                                            <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alergia'] ?? ''); ?></span>
+                                        <?php else: ?>
+                                            <span class="badge badge-normal">Não</span>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td><?php echo h(($row['medicamento_controlado'] ?? '') !== '' ? $row['medicamento_controlado'] : 'Não'); ?></td>
+
+                                    <td>
+                                        <?php if (($row['status_pagamento'] ?? '') === 'Pendente'): ?>
+                                            <span class="badge badge-pending">Pendente</span>
+                                        <?php else: ?>
+                                            <span class="badge badge-paid">Pago</span>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <td style="text-align: center;">
+                                        <a href="editar.php?id=<?php echo (int) ($row['id'] ?? 0); ?>" class="btn-acao btn-editar">Editar</a>
+                                        <form method="post" style="display:inline" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo (int) ($row['id'] ?? 0); ?>?');">
+                                            <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
+                                            <input type="hidden" name="acao" value="excluir">
+                                            <input type="hidden" name="id" value="<?php echo (int) ($row['id'] ?? 0); ?>">
+                                            <button type="submit" class="btn-acao btn-excluir">Excluir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endwhile; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="11" style="text-align: center; padding: 30px; color: var(--text-muted);">Nenhuma inscrição encontrada na base de dados.</td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="system-footer">
+                Acampamento "No Limite com Cristo" • Plataforma interna de gestão
+            </footer>
+        </div>
+    </main>
 </div>
 
 <script>
+const sidebar = document.getElementById('sidebar');
+const backdrop = document.getElementById('sidebarBackdrop');
+const toggleBtn = document.getElementById('menuToggle');
+
+function setSidebarOpen(open) {
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+}
+
+if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+        setSidebarOpen(!sidebar.classList.contains('open'));
+    });
+}
+
+if (backdrop) {
+    backdrop.addEventListener('click', () => setSidebarOpen(false));
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) {
+        setSidebarOpen(false);
+    }
+});
+
 function ocultarPainel() {
     const painel = document.getElementById("painel-estatisticas");
     document.querySelectorAll(".panel-section").forEach(sec => sec.style.display = "none");
@@ -710,15 +1193,15 @@ function filtrarTabela() {
         let tdNome = tr[i].getElementsByTagName("td")[1];
         let tdCpf = tr[i].getElementsByTagName("td")[2];
         let tdMala = tr[i].getElementsByTagName("td")[4];
-        
+
         let php_check = tdNome || tdCpf || tdMala;
         if (php_check) {
             let txtNome = tdNome ? tdNome.textContent || tdNome.innerText : "";
             let txtCpf = tdCpf ? tdCpf.textContent || tdCpf.innerText : "";
             let txtMala = tdMala ? tdMala.textContent || tdMala.innerText : "";
-            
-            if (txtNome.toLowerCase().indexOf(filter) > -1 || 
-                txtCpf.toLowerCase().indexOf(filter) > -1 || 
+
+            if (txtNome.toLowerCase().indexOf(filter) > -1 ||
+                txtCpf.toLowerCase().indexOf(filter) > -1 ||
                 txtMala.toLowerCase().indexOf(filter) > -1) {
                 tr[i].style.display = "";
             } else {
@@ -731,8 +1214,8 @@ function filtrarTabela() {
 
 </body>
 </html>
-<?php 
+<?php
 if (isset($conn)) {
-    $conn->close(); 
+    $conn->close();
 }
 ?>
