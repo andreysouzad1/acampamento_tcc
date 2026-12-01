@@ -108,7 +108,6 @@ while ($c = $res_camisas->fetch_assoc()) {
         $totais_camisas[$tamanho] = (int) ($c['total'] ?? 0);
     }
 }
-$maior_camisa_total = max(1, max($totais_camisas));
 
 // Participantes com Restrições Alimentares
 $sql_restricao = "SELECT COUNT(*) as total FROM inscricoes WHERE restricao_alimentar = 'Sim'";
@@ -266,9 +265,9 @@ function render_nav_icon(string $type): string
             min-height: 100vh;
         }
 
-        /* Aba lateral */
+        /* Aba lateral ajustada para dar mais espaço ao conteúdo */
         .sidebar {
-            width: 256px;
+            width: 236px;
             flex-shrink: 0;
             background: var(--bg-sidebar);
             border-right: 1px solid var(--border-subtle);
@@ -283,17 +282,17 @@ function render_nav_icon(string $type): string
             transition: transform 0.2s ease;
         }
         .sidebar-top {
-            padding: 18px 16px;
+            padding: 16px 14px;
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 10px;
+            gap: 8px;
         }
         .sidebar-logo-box {
             width: 100%;
-            max-width: 148px;
+            max-width: 140px;
             padding: 6px;
             border-radius: 8px;
             background: #000000;
@@ -302,7 +301,7 @@ function render_nav_icon(string $type): string
         .sidebar-logo-box img {
             display: block;
             width: 100%;
-            max-height: 92px;
+            max-height: 86px;
             object-fit: contain;
         }
         .sidebar-brand-title {
@@ -319,7 +318,7 @@ function render_nav_icon(string $type): string
             text-transform: uppercase;
         }
         .sidebar-nav {
-            padding: 14px 12px;
+            padding: 12px 10px;
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -329,7 +328,7 @@ function render_nav_icon(string $type): string
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 9px 12px;
+            padding: 9px 11px;
             border-radius: 6px;
             color: var(--text-secondary);
             text-decoration: none;
@@ -366,7 +365,7 @@ function render_nav_icon(string $type): string
         }
 
         .sidebar-footer {
-            padding: 12px;
+            padding: 12px 10px;
             border-top: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
@@ -411,14 +410,15 @@ function render_nav_icon(string $type): string
             color: #ffffff;
         }
 
+        /* Área principal ampliada para caber todas as colunas na tela */
         .main-content {
             flex: 1;
             min-width: 0;
-            padding: 28px 32px;
+            padding: 22px 24px;
         }
         .container {
             width: 100%;
-            max-width: 1180px;
+            max-width: 1520px;
             margin: 0 auto;
         }
 
@@ -430,7 +430,7 @@ function render_nav_icon(string $type): string
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
             padding: 10px 14px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
         .mobile-brand {
             display: flex;
@@ -474,8 +474,8 @@ function render_nav_icon(string $type): string
             background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 22px 26px;
-            margin-bottom: 22px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -492,9 +492,9 @@ function render_nav_icon(string $type): string
             background: linear-gradient(90deg, transparent, var(--accent-red), var(--silver-highlight), var(--accent-red), transparent);
         }
         .page-header h1 {
-            font-size: 21px;
+            font-size: 20px;
             color: var(--text-primary);
-            margin: 0 0 5px 0;
+            margin: 0 0 4px 0;
             font-weight: 700;
             letter-spacing: -0.01em;
         }
@@ -538,12 +538,12 @@ function render_nav_icon(string $type): string
             background: #ffffff;
         }
 
-        /* Grade superior: KPIs à esquerda + Gráfico/Resumo analítico à direita */
+        /* Grade superior: KPIs + Gráfico/Indicadores */
         .overview-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
-            gap: 18px;
-            margin-bottom: 22px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+            gap: 16px;
+            margin-bottom: 20px;
             align-items: stretch;
         }
         .kpi-stack {
@@ -555,7 +555,7 @@ function render_nav_icon(string $type): string
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 16px;
+            padding: 15px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -573,10 +573,10 @@ function render_nav_icon(string $type): string
             text-transform: uppercase;
             letter-spacing: 0.06em;
             color: var(--text-muted);
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
         .kpi-value {
-            font-size: 26px;
+            font-size: 25px;
             font-weight: 700;
             color: var(--text-primary);
             line-height: 1.1;
@@ -584,7 +584,7 @@ function render_nav_icon(string $type): string
         .kpi-meta {
             font-size: 11.5px;
             color: var(--text-muted);
-            margin-top: 6px;
+            margin-top: 5px;
         }
         .kpi-icon-badge {
             width: 38px;
@@ -604,12 +604,12 @@ function render_nav_icon(string $type): string
             color: #f87171;
         }
 
-        /* Cartão analítico direito com abas de mesma cor neutra até selecionar */
+        /* Cartão analítico direito */
         .analytics-card {
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 18px 20px;
+            padding: 16px 18px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -621,8 +621,8 @@ function render_nav_icon(string $type): string
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
-            padding-bottom: 12px;
-            margin-bottom: 14px;
+            padding-bottom: 11px;
+            margin-bottom: 13px;
             border-bottom: 1px solid var(--border-subtle);
         }
         .analytics-title {
@@ -666,7 +666,6 @@ function render_nav_icon(string $type): string
         .topic-tab:hover .tab-icon {
             color: var(--silver-highlight);
         }
-        /* Somente quando selecionado recebe destaque */
         .topic-tab.is-active {
             background: var(--accent-red-soft);
             border-color: rgba(200, 20, 20, 0.55);
@@ -691,7 +690,7 @@ function render_nav_icon(string $type): string
             background: var(--bg-input);
             border: 1px solid var(--border-subtle);
             gap: 2px;
-            margin-bottom: 12px;
+            margin-bottom: 11px;
         }
         .progress-fem {
             background: #ec4899;
@@ -745,7 +744,7 @@ function render_nav_icon(string $type): string
             display: flex;
             flex-direction: column;
             gap: 10px;
-            max-height: 155px;
+            max-height: 150px;
             overflow-y: auto;
             padding-right: 4px;
         }
@@ -775,18 +774,18 @@ function render_nav_icon(string $type): string
             border-radius: 6px;
         }
 
-        /* Faixa de tópicos operacionais com ícones uniformes de mesma cor */
+        /* Faixa de tópicos operacionais */
         .topic-strip {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 14px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
         .topic-card {
             background: var(--bg-card);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 14px 16px;
+            padding: 13px 15px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -799,7 +798,7 @@ function render_nav_icon(string $type): string
         .topic-card-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 11px;
             min-width: 0;
         }
         .topic-card-icon {
@@ -826,7 +825,7 @@ function render_nav_icon(string $type): string
             margin-top: 2px;
         }
         .topic-card-count {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 700;
             color: var(--text-secondary);
             padding: 4px 10px;
@@ -842,7 +841,6 @@ function render_nav_icon(string $type): string
         .topic-card:hover .topic-card-icon {
             color: var(--silver-highlight);
         }
-        /* Somente quando selecionado */
         .topic-card.is-selected {
             background: var(--bg-card-hover);
             border-color: var(--accent-red);
@@ -858,13 +856,13 @@ function render_nav_icon(string $type): string
             border-color: rgba(200, 20, 20, 0.45);
         }
 
-        /* Tabela */
+        /* Tabela dimensionada para caber integralmente sem corte horizontal */
         .action-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             background: var(--bg-sidebar);
-            padding: 13px 16px;
+            padding: 12px 16px;
             border-radius: 8px 8px 0 0;
             border: 1px solid var(--border-subtle);
             border-bottom: none;
@@ -937,24 +935,32 @@ function render_nav_icon(string $type): string
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 13px;
-            white-space: nowrap;
+            font-size: 12.5px;
         }
         th {
             background: var(--bg-sidebar);
             color: var(--text-muted);
-            padding: 12px 14px;
+            padding: 10px 9px;
             font-weight: 700;
-            font-size: 11px;
+            font-size: 10.5px;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.04em;
             border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
         }
         td {
-            padding: 12px 14px;
+            padding: 10px 9px;
             border-bottom: 1px solid var(--border-subtle);
             color: var(--text-secondary);
             vertical-align: middle;
+        }
+        .col-nowrap {
+            white-space: nowrap;
+        }
+        .col-desc {
+            max-width: 175px;
+            white-space: normal;
+            line-height: 1.3;
         }
         tbody tr:last-child td {
             border-bottom: 0;
@@ -965,10 +971,11 @@ function render_nav_icon(string $type): string
 
         .badge {
             display: inline-block;
-            padding: 3px 8px;
+            padding: 3px 7px;
             border-radius: 4px;
             font-size: 11px;
             font-weight: 700;
+            line-height: 1.3;
         }
         .badge-pending {
             background: rgba(217, 119, 6, 0.18);
@@ -992,22 +999,34 @@ function render_nav_icon(string $type): string
         }
         .codigo-badge {
             font-family: monospace;
+            font-size: 11.5px;
             background: var(--bg-elevated);
             border: 1px solid var(--border-strong);
-            padding: 3px 7px;
+            padding: 2px 6px;
             border-radius: 4px;
             font-weight: 700;
             color: var(--text-primary);
+            white-space: nowrap;
         }
 
+        .acoes-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .acoes-wrap form {
+            margin: 0;
+            display: inline-flex;
+        }
         .btn-acao {
-            padding: 5px 10px;
+            padding: 4px 8px;
             border-radius: 5px;
             font-family: inherit;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             text-decoration: none;
-            margin-right: 4px;
             display: inline-block;
             transition: background-color 0.15s, border-color 0.15s, color 0.15s;
         }
@@ -1065,12 +1084,12 @@ function render_nav_icon(string $type): string
                 display: flex;
             }
             .main-content {
-                padding: 18px 16px;
+                padding: 16px 14px;
             }
             .page-header {
                 flex-direction: column;
                 align-items: flex-start;
-                padding: 20px;
+                padding: 18px;
             }
             .topic-strip {
                 grid-template-columns: 1fr;
@@ -1160,7 +1179,6 @@ function render_nav_icon(string $type): string
                 </div>
             <?php endif; ?>
 
-            <!-- Grade superior inspirada no painel em colunas: KPIs + Gráfico/Indicadores -->
             <section class="overview-layout" aria-label="Resumo de métricas e estatísticas">
                 <div class="kpi-stack">
                     <div class="kpi-tile">
@@ -1268,7 +1286,6 @@ function render_nav_icon(string $type): string
                 </div>
             </section>
 
-            <!-- Tópicos filtráveis da tabela com ícones uniformes de mesma cor até selecionar -->
             <div class="topic-strip" role="group" aria-label="Filtros rápidos por tópico">
                 <button type="button" class="topic-card" data-filtro="medicamento" data-label="Medicamento Controlado" onclick="alternarFiltroTopico('medicamento', 'Medicamento Controlado', this)">
                     <div class="topic-card-left">
@@ -1325,12 +1342,12 @@ function render_nav_icon(string $type): string
                             <th>Nome</th>
                             <th>CPF</th>
                             <th>Gênero</th>
-                            <th>Código da Mala</th>
+                            <th>Mala</th>
                             <th>Camisa</th>
-                            <th>Restrição Alimentar</th>
+                            <th>Restrição</th>
                             <th>Alergia</th>
-                            <th>Med. Controlado</th>
-                            <th>Status Pagamento</th>
+                            <th>Med.</th>
+                            <th>Status</th>
                             <th style="text-align: center;">Ações</th>
                         </tr>
                     </thead>
@@ -1344,14 +1361,14 @@ function render_nav_icon(string $type): string
                                     $isPendente = (($row['status_pagamento'] ?? '') === 'Pendente') ? '1' : '0';
                                 ?>
                                 <tr data-med="<?php echo $temMed; ?>" data-alergia="<?php echo $temAlergia; ?>" data-pendente="<?php echo $isPendente; ?>">
-                                    <td><?php echo (int) ($row['id'] ?? 0); ?></td>
+                                    <td class="col-nowrap"><?php echo (int) ($row['id'] ?? 0); ?></td>
                                     <td><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
-                                    <td><?php echo h($row['cpf'] ?? ''); ?></td>
-                                    <td><?php echo h($row['genero'] ?? ''); ?></td>
-                                    <td><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
-                                    <td><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
+                                    <td class="col-nowrap"><?php echo h($row['cpf'] ?? ''); ?></td>
+                                    <td class="col-nowrap"><?php echo h($row['genero'] ?? ''); ?></td>
+                                    <td class="col-nowrap"><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
+                                    <td class="col-nowrap"><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
 
-                                    <td>
+                                    <td class="col-desc">
                                         <?php if (($row['restricao_alimentar'] ?? '') === 'Sim'): ?>
                                             <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alimentar'] ?? ''); ?></span>
                                         <?php else: ?>
@@ -1359,7 +1376,7 @@ function render_nav_icon(string $type): string
                                         <?php endif; ?>
                                     </td>
 
-                                    <td>
+                                    <td class="col-desc">
                                         <?php if (($row['alergia'] ?? '') === 'Sim'): ?>
                                             <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alergia'] ?? ''); ?></span>
                                         <?php else: ?>
@@ -1367,9 +1384,9 @@ function render_nav_icon(string $type): string
                                         <?php endif; ?>
                                     </td>
 
-                                    <td><?php echo h($medVal); ?></td>
+                                    <td class="col-nowrap"><?php echo h($medVal); ?></td>
 
-                                    <td>
+                                    <td class="col-nowrap">
                                         <?php if (($row['status_pagamento'] ?? '') === 'Pendente'): ?>
                                             <span class="badge badge-pending">Pendente</span>
                                         <?php else: ?>
@@ -1377,14 +1394,16 @@ function render_nav_icon(string $type): string
                                         <?php endif; ?>
                                     </td>
 
-                                    <td style="text-align: center;">
-                                        <a href="editar.php?id=<?php echo (int) ($row['id'] ?? 0); ?>" class="btn-acao btn-editar">Editar</a>
-                                        <form method="post" style="display:inline" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo (int) ($row['id'] ?? 0); ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
-                                            <input type="hidden" name="acao" value="excluir">
-                                            <input type="hidden" name="id" value="<?php echo (int) ($row['id'] ?? 0); ?>">
-                                            <button type="submit" class="btn-acao btn-excluir">Excluir</button>
-                                        </form>
+                                    <td class="col-nowrap" style="text-align: center;">
+                                        <div class="acoes-wrap">
+                                            <a href="editar.php?id=<?php echo (int) ($row['id'] ?? 0); ?>" class="btn-acao btn-editar">Editar</a>
+                                            <form method="post" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo (int) ($row['id'] ?? 0); ?>?');">
+                                                <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
+                                                <input type="hidden" name="acao" value="excluir">
+                                                <input type="hidden" name="id" value="<?php echo (int) ($row['id'] ?? 0); ?>">
+                                                <button type="submit" class="btn-acao btn-excluir">Excluir</button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endwhile; ?>
