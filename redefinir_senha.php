@@ -19,6 +19,18 @@ $token = is_string($tokenInput) ? $tokenInput : '';
 $tokenValido = preg_match('/^[a-f0-9]{64}$/', $token) === 1;
 $definindoSenha = $tokenValido;
 
+$logoCandidates = [
+    'assets/img/acampamento_img.png',
+    'acampamento_img.png',
+];
+$logoPath = $logoCandidates[0];
+foreach ($logoCandidates as $candidate) {
+    if (is_file(__DIR__ . '/' . $candidate)) {
+        $logoPath = $candidate;
+        break;
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'solicitar') {
     $mensagem = 'Se o e-mail informado estiver vinculado a uma conta ativa, enviaremos as instruções para redefinir a senha.';
     $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? 'desconhecido'), 0, 45);
@@ -208,37 +220,187 @@ if (!$definindoSenha && $token !== '' && $mensagem === '' && $erro === '') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="dark">
     <title>Redefinir senha - Acesso corporativo</title>
     <style>
-        :root { color-scheme: light; font-family: Arial, sans-serif; color: #333; background: #f4f4f9; }
-        * { box-sizing: border-box; }
-        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 32px 18px; background-color: #f4f4f9; }
-        .shell { width: min(100%, 420px); }
-        .brand { display: flex; align-items: center; gap: 12px; margin: 0 0 22px 4px; color: #1e293b; }
-        .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; color: #fff; background: #3b82f6; font-size: 15px; font-weight: bold; letter-spacing: .04em; }
-        .brand-name { font-size: 15px; font-weight: bold; line-height: 1.35; }
-        .brand-name span { display: block; color: #64748b; font-size: 11px; font-weight: normal; letter-spacing: .08em; text-transform: uppercase; }
-        .card { background: #fff; padding: 30px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        h1 { margin: 0 0 20px; color: #1e293b; font-size: 22px; font-weight: bold; }
-        p { color: #64748b; font-size: 13px; line-height: 1.5; }
-        .field { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 6px; color: #475569; font-size: 13px; font-weight: bold; }
-        input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; color: #334155; font: inherit; font-size: 13px; }
-        .submit { width: 100%; height: 38px; margin-top: 5px; border: 0; border-radius: 4px; background: #3b82f6; color: #fff; font: inherit; font-weight: bold; font-size: 13px; cursor: pointer; }
-        .submit:hover { background: #2563eb; }
-        .error, .message { margin-bottom: 20px; padding: 12px 15px; border-radius: 6px; font-size: 13px; font-weight: bold; text-align: center; }
-        .error { background: #fee2e2; color: #b91c1c; }
-        .message { background: #d1fae5; color: #065f46; }
-        .back { display: block; margin-top: 18px; color: #2563eb; font-size: 12px; text-align: center; }
-        @media (max-width: 480px) { body { padding: 20px 14px; } .card { padding: 20px; } h1 { font-size: 20px; } }
+        :root {
+            color-scheme: dark;
+            --bg-page: #050608;
+            --bg-card: #0c0e12;
+            --bg-input: #07080b;
+            --border-subtle: #1e222b;
+            --border-input: #272c38;
+            --accent-red: #c81414;
+            --accent-red-hover: #df1919;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #8b93a1;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            color: var(--text-secondary);
+            background: var(--bg-page);
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 32px 18px;
+            background: var(--bg-page);
+            color: var(--text-secondary);
+        }
+        .shell {
+            width: min(100%, 410px);
+        }
+        .brand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .brand-logo-wrap {
+            width: 100%;
+            max-width: 220px;
+            padding: 6px;
+            border-radius: 8px;
+            background: #000000;
+            border: 1px solid var(--border-subtle);
+        }
+        .brand-logo {
+            display: block;
+            width: 100%;
+            max-height: 150px;
+            object-fit: contain;
+        }
+        .brand-subtitle {
+            width: 100%;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.4;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .card {
+            background: var(--bg-card);
+            padding: 28px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+        }
+        h1 {
+            margin: 0 0 14px;
+            color: var(--text-primary);
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+        p {
+            margin: 0 0 18px;
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .field {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input::placeholder {
+            color: #5c6472;
+        }
+        input:focus {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
+        }
+        .submit {
+            width: 100%;
+            height: 40px;
+            margin-top: 6px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--accent-red);
+            color: #ffffff;
+            font: inherit;
+            font-weight: 600;
+            font-size: 13.5px;
+            cursor: pointer;
+            transition: background-color .15s;
+        }
+        .submit:hover {
+            background: var(--accent-red-hover);
+        }
+        .error, .message {
+            margin-bottom: 18px;
+            padding: 11px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+        }
+        .error {
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            background: rgba(153, 27, 27, 0.22);
+            color: #fecaca;
+        }
+        .message {
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            background: rgba(6, 95, 70, 0.28);
+            color: #a7f3d0;
+        }
+        .back {
+            display: block;
+            margin-top: 18px;
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            text-align: center;
+            text-decoration: none;
+            transition: color .15s;
+        }
+        .back:hover {
+            color: var(--text-primary);
+            text-decoration: underline;
+        }
+        @media (max-width: 480px) {
+            body { padding: 20px 14px; }
+            .brand-logo-wrap { max-width: 190px; }
+            .brand-logo { max-height: 130px; }
+            .card { padding: 20px; }
+            h1 { font-size: 19px; }
+        }
     </style>
 </head>
 <body>
 <main class="shell">
-    <div class="brand" aria-label="Acampamento No Limite com Cristo, acesso interno">
-        <div class="brand-mark" aria-hidden="true">NL</div>
-        <div class="brand-name">Acampamento "No Limite com Cristo"<span>Plataforma interna</span></div>
+    <div class="brand" aria-label='Acampamento "No Limite com Cristo", acesso interno'>
+        <div class="brand-logo-wrap">
+            <img class="brand-logo" src="<?php echo escape_html($logoPath); ?>" alt='Logotipo Acampamento "No Limite com Cristo"'>
+        </div>
+        <div class="brand-subtitle">Plataforma interna</div>
     </div>
     <section class="card" aria-labelledby="reset-title">
         <h1 id="reset-title"><?php echo $definindoSenha ? 'Definir nova senha' : 'Redefinir senha'; ?></h1>
