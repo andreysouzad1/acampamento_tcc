@@ -30,7 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['atualizar_classe'])) {
 
 if ($_SERVER["REQUEST_METHOD"] == "POST" && (!empty($_POST['busca']) || isset($_POST['id_inscricao']))) {
     verify_csrf();
-    $termo_busca = isset($_POST['busca']) ? $_POST['busca'] : $_POST['termo_pesquisa_atual'];
+    $termo_busca = isset($_POST['busca']) ? $_POST['busca'] : ($_POST['termo_pesquisa_atual'] ?? '');
     $busca_escape = $conn->real_escape_string($termo_busca);
 
     $busca_limpa = preg_replace('/[^0-9]/', '', $busca_escape);
@@ -793,11 +793,24 @@ $sidebarItems = array_merge([
                     <h3>Localizar Participante</h3>
                     <span style="font-size: 12px; color: var(--text-muted);">Busca por CPF, Nome ou Código</span>
                 </div>
-                <form method="POST" action="">
+                <form method="POST" action="" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
                     <div class="form-group">
                         <label for="busca">Dados do Participante:</label>
-                        <input type="text" id="busca" name="busca" required placeholder="Ex: 000.000.000-00, Nome completo ou MALA-XXXX" value="<?php echo isset($_POST['busca']) ? htmlspecialchars($_POST['busca'], ENT_QUOTES, 'UTF-8') : (isset($_POST['termo_pesquisa_atual']) ? htmlspecialchars($_POST['termo_pesquisa_atual'], ENT_QUOTES, 'UTF-8') : ''); ?>">
+                        <input
+                            type="text"
+                            id="busca"
+                            name="busca"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            autocorrect="off"
+                            spellcheck="false"
+                            readonly
+                            onfocus="this.removeAttribute('readonly');"
+                            required
+                            placeholder="Ex: 000.000.000-00, Nome completo ou MALA-XXXX"
+                            value="<?php echo isset($_POST['busca']) ? htmlspecialchars($_POST['busca'], ENT_QUOTES, 'UTF-8') : (isset($_POST['termo_pesquisa_atual']) ? htmlspecialchars($_POST['termo_pesquisa_atual'], ENT_QUOTES, 'UTF-8') : ''); ?>"
+                        >
                     </div>
                     <button type="submit" class="btn btn-silver">Pesquisar Inscrição</button>
                 </form>
@@ -829,10 +842,10 @@ $sidebarItems = array_merge([
                             <?php endif; ?>
                         </div>
 
-                        <form method="POST" action="">
+                        <form method="POST" action="" autocomplete="off">
                             <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
                             <input type="hidden" name="id_inscricao" value="<?php echo (int) $inscricao['id']; ?>">
-                            <input type="hidden" name="termo_pesquisa_atual" value="<?php echo htmlspecialchars($_POST['busca'] ?? $_POST['termo_pesquisa_atual'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <input type="hidden" name="termo_pesquisa_atual" value="<?php echo htmlspecialchars($_POST['busca'] ?? ($_POST['termo_pesquisa_atual'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label for="classe_mala">Alterar Classe da Mala:</label>
                                 <select name="classe_mala" id="classe_mala">
@@ -909,26 +922,30 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
-document.getElementById('busca').addEventListener('input', function (e) {
-    let value = e.target.value;
-    let apenasNumeros = value.replace(/\D/g, '');
+const buscaInput = document.getElementById('busca');
+if (buscaInput) {
+    buscaInput.addEventListener('input', function (e) {
+        let value = e.target.value;
+        let apenasNumeros = value.replace(/\D/g, '');
 
-    if (apenasNumeros.length <= 11 && !isNaN(value.charAt(0))) {
-        value = apenasNumeros.replace(/(\d{3})(\d)/, '$1.$2');
-        value = value.replace(/(\d{3})(\d)/, '$1.$2');
-        value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-        e.target.value = value;
-    }
-});
+        if (apenasNumeros.length <= 11 && value.length > 0 && !isNaN(value.charAt(0))) {
+            value = apenasNumeros.replace(/(\d{3})(\d)/, '$1.$2');
+            value = value.replace(/(\d{3})(\d)/, '$1.$2');
+            value = value.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            e.target.value = value;
+        }
+    });
+}
 
 function toggleEtiqueta(id, btn) {
-    let el = document.getElementById(id);
-    if (el.style.display === "none") {
-        el.style.display = "block";
-        btn.textContent = "Ocultar";
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.style.display === 'none') {
+        el.style.display = 'block';
+        btn.textContent = 'Ocultar';
     } else {
-        el.style.display = "none";
-        btn.textContent = "Exibir";
+        el.style.display = 'none';
+        btn.textContent = 'Exibir';
     }
 }
 </script>
