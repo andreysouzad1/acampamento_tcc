@@ -320,18 +320,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($erro !== ''): ?>
             <div class="error" role="alert"><?php echo escape_html($erro); ?></div>
         <?php endif; ?>
-        <form method="post" action="login.php" autocomplete="on">
+        <form method="post" action="login.php" autocomplete="off">
             <input type="hidden" name="csrf_token" value="<?php echo escape_html(csrf_token()); ?>">
             <div class="field">
                 <label for="usuario">Usuário ou e-mail corporativo</label>
                 <input type="text" id="usuario" name="usuario" required minlength="4" maxlength="254"
                        value="<?php echo escape_html($identificador); ?>" placeholder="seu.usuario ou email@exemplo.com"
-                       autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email">
+                       autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email">
             </div>
             <div class="field">
                 <label for="senha">Senha</label>
                 <div class="password-wrap">
-                    <input type="password" id="senha" name="senha" required autocomplete="current-password" placeholder="Digite sua senha">
+                    <input type="password" id="senha" name="senha" required autocomplete="off" placeholder="Digite sua senha">
                     <button class="toggle-password" type="button" aria-controls="senha" aria-pressed="false">Mostrar</button>
                 </div>
             </div>
