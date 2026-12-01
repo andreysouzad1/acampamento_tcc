@@ -387,7 +387,6 @@ $sidebarItems = array_merge([
             z-index: 35;
         }
 
-        /* Cabeçalho igual ao padrão das demais telas */
         .page-header {
             position: relative;
             background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
@@ -474,7 +473,6 @@ $sidebarItems = array_merge([
             font-weight: 500;
         }
 
-        /* Barra de Ação e Pesquisa */
         .action-bar {
             display: flex;
             justify-content: space-between;
@@ -511,7 +509,6 @@ $sidebarItems = array_merge([
             box-shadow: 0 0 0 2px rgba(200, 20, 20, 0.22);
         }
 
-        /* Tabela igual ao padrão das demais telas */
         .card-table {
             background: var(--bg-card);
             border-radius: 0 0 8px 8px;
@@ -530,7 +527,7 @@ $sidebarItems = array_merge([
             font-size: 13px;
         }
         th, td {
-            padding: 12px 12px;
+            padding: 12px 14px;
             border-bottom: 1px solid var(--border-subtle);
             text-align: left;
             vertical-align: top;
@@ -686,7 +683,7 @@ $sidebarItems = array_merge([
                 <div class="action-bar">
                     <strong>Informações de Saúde</strong>
                     <div class="search-box">
-                        <input type="text" id="filtroEnfermagem" placeholder="Pesquisar inscrito, alergia ou contato..." onkeyup="filtrarEnfermagem()">
+                        <input type="text" id="filtroEnfermagem" placeholder="Pesquisar inscrito, alergia ou restrição..." onkeyup="filtrarEnfermagem()">
                     </div>
                 </div>
                 <div class="card-table">
@@ -698,7 +695,6 @@ $sidebarItems = array_merge([
                                 <th>Medicamento controlado</th>
                                 <th>Restrição alimentar</th>
                                 <th>Alergias</th>
-                                <th>Contato de emergência</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -710,11 +706,8 @@ $sidebarItems = array_merge([
                                 $medicamentoTexto = $medicamentoAtivo ? 'Sim' : '—';
                                 $restricaoAlimentar = setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null);
                                 $alergiasTexto = setor_descricao($inscrito['alergia'] ?? null, $inscrito['descricao_alergia'] ?? null);
-                                $contato = trim((string) ($inscrito['nome_contato_emergencia'] ?? ''));
-                                $telefone = trim((string) ($inscrito['contato_emergencia'] ?? ''));
-                                $contatoEmergencia = trim($contato . ($contato !== '' && $telefone !== '' ? ' - ' : '') . $telefone) ?: '—';
                                 $textoBusca = mb_strtolower(
-                                    $nomeInscrito . ' ' . $nascimentoIdade . ' ' . ($medicamentoAtivo ? 'sim medicamento controlado' : '') . ' ' . $restricaoAlimentar . ' ' . $alergiasTexto . ' ' . $contatoEmergencia,
+                                    $nomeInscrito . ' ' . $nascimentoIdade . ' ' . ($medicamentoAtivo ? 'sim medicamento controlado' : '') . ' ' . $restricaoAlimentar . ' ' . $alergiasTexto,
                                     'UTF-8'
                                 );
                             ?>
@@ -724,7 +717,6 @@ $sidebarItems = array_merge([
                                 <td><?php echo escape_html($medicamentoTexto); ?></td>
                                 <td><?php echo escape_html($restricaoAlimentar); ?></td>
                                 <td><?php echo escape_html($alergiasTexto); ?></td>
-                                <td><?php echo escape_html($contatoEmergencia); ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
