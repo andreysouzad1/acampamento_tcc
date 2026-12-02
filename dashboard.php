@@ -201,7 +201,7 @@ $total_alergias = (int) ($conn->query($sql_alergia)->fetch_assoc()['total'] ?? 0
 $sql_med = "SELECT COUNT(*) as total FROM inscricoes WHERE medicamento_controlado = 'Sim'";
 $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
 
-// Exportação sincronizada em PDF (visão imprimível / salvar como PDF)
+// Exportação sincronizada em PDF (mesmo padrão das demais telas)
 if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
     $termoBusca = mb_strtolower(t((string) ($_GET['q'] ?? '')), 'UTF-8');
 
@@ -241,7 +241,7 @@ if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Relatório Painel Geral - Acampamento "No Limite com Cristo"</title>
+    <title>Painel Geral - Acampamento "No Limite com Cristo"</title>
     <style>
         @page {
             size: A4 landscape;
@@ -355,14 +355,14 @@ if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
 <body>
     <div class="pdf-toolbar">
         <div>
-            <strong>Exportação Sincronizada do Painel Geral</strong>
+            <strong>Painel Geral — Relatório Sincronizado</strong>
             <?php if ($termoBusca !== ''): ?>
-                <span>• Filtro aplicado: "<?php echo h($termoBusca); ?>"</span>
+                <span>• Filtro: "<?php echo h($termoBusca); ?>"</span>
             <?php endif; ?>
         </div>
         <div style="display:flex;gap:8px;">
             <button type="button" class="pdf-btn" onclick="window.print()">Salvar / Imprimir PDF</button>
-            <a href="dashboard.php<?php echo $termoBusca !== '' ? '?q=' . urlencode($termoBusca) : ''; ?>" class="pdf-btn pdf-btn-sec">Voltar ao Painel</a>
+            <a href="dashboard.php<?php echo $termoBusca !== '' ? '?q=' . urlencode($termoBusca) : ''; ?>" class="pdf-btn pdf-btn-sec">Voltar</a>
         </div>
     </div>
 
@@ -374,7 +374,7 @@ if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
         <div class="pdf-meta">
             <div><strong>Gerado em:</strong> <?php echo h(date('d/m/Y H:i')); ?></div>
             <div><strong>Responsável:</strong> <?php echo h((string) ($_SESSION['usuario_nome'] ?? 'Usuário')); ?></div>
-            <div><strong>Registros no relatório:</strong> <?php echo count($rowsPdf); ?> de <?php echo $total_inscritos; ?></div>
+            <div><strong>Registros:</strong> <?php echo count($rowsPdf); ?> de <?php echo $total_inscritos; ?></div>
         </div>
     </div>
 
@@ -811,24 +811,6 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
             flex-shrink: 0;
             flex-wrap: wrap;
         }
-        .btn-pdf {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 12px;
-            border-radius: 6px;
-            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
-            border: 1px solid #e2e8f0;
-            color: #090b0f;
-            text-decoration: none;
-            font-size: 12px;
-            font-weight: 700;
-            white-space: nowrap;
-            transition: background-color 0.15s, border-color 0.15s;
-        }
-        .btn-pdf:hover {
-            background: #ffffff;
-        }
         .header-counter {
             flex-shrink: 0;
             padding: 7px 12px;
@@ -839,6 +821,24 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
             font-size: 12px;
             font-weight: 600;
             white-space: nowrap;
+        }
+        .btn-pdf-sync {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            border: 1px solid #e2e8f0;
+            color: #090b0f;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .btn-pdf-sync:hover {
+            background: #ffffff;
         }
 
         .metrics-grid {
@@ -1353,8 +1353,8 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
                     <p>Acompanhe as métricas, restrições e base de dados completa das inscrições</p>
                 </div>
                 <div class="header-right">
-                    <a href="dashboard.php?exportar=pdf" id="btnExportarPdf" class="btn-pdf">⬇ Baixar PDF</a>
                     <div class="header-counter"><?php echo (int) $total_inscritos; ?> inscrito(s)</div>
+                    <a href="dashboard.php?exportar=pdf" id="btnExportarPdf" class="btn-pdf-sync">Sincronizar e Baixar PDF</a>
                 </div>
             </div>
 
