@@ -971,7 +971,7 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
             height: 100%;
         }
         .progress-masc {
-            background: var(--accent-red);
+            background: #3b82f6;
             height: 100%;
         }
         .gender-legend {
@@ -1408,8 +1408,8 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
                         <div class="legend-item" style="color: #f472b6;">
                             <span style="background: #ec4899;"></span> Mulheres: <strong><?php echo $fem; ?></strong> (<?php echo $perc_fem; ?>%)
                         </div>
-                        <div class="legend-item" style="color: #f87171;">
-                            <span style="background: var(--accent-red);"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
+                        <div class="legend-item" style="color: #60a5fa;">
+                            <span style="background: #3b82f6;"></span> Homens: <strong><?php echo $masc; ?></strong> (<?php echo $perc_masc; ?>%)
                         </div>
                     </div>
                 </div>
