@@ -201,6 +201,254 @@ $total_alergias = (int) ($conn->query($sql_alergia)->fetch_assoc()['total'] ?? 0
 $sql_med = "SELECT COUNT(*) as total FROM inscricoes WHERE medicamento_controlado = 'Sim'";
 $total_med = (int) ($conn->query($sql_med)->fetch_assoc()['total'] ?? 0);
 
+// Exportação sincronizada em PDF (visão imprimível / salvar como PDF)
+if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
+    $termoBusca = mb_strtolower(t((string) ($_GET['q'] ?? '')), 'UTF-8');
+
+    $rowsPdf = [];
+    if ($result && $total_inscritos > 0) {
+        $result->data_seek(0);
+        while ($r = $result->fetch_assoc()) {
+            $nomeR = (string) ($r['nome'] ?? '');
+            $cpfMascR = mascarar_cpf((string) ($r['cpf'] ?? ''));
+            $malaR = (string) ($r['codigo_mala'] ?? '');
+
+            if ($termoBusca !== '') {
+                $matchNome = mb_strpos(mb_strtolower($nomeR, 'UTF-8'), $termoBusca, 0, 'UTF-8') !== false;
+                $matchCpf = mb_strpos(mb_strtolower($cpfMascR, 'UTF-8'), $termoBusca, 0, 'UTF-8') !== false;
+                $matchMala = mb_strpos(mb_strtolower($malaR, 'UTF-8'), $termoBusca, 0, 'UTF-8') !== false;
+                if (!$matchNome && !$matchCpf && !$matchMala) {
+                    continue;
+                }
+            }
+            $rowsPdf[] = $r;
+        }
+    }
+
+    if (function_exists('audit_event')) {
+        audit_event(
+            $conn,
+            'contingencia',
+            (int) $_SESSION['usuario_id'],
+            (string) $_SESSION['usuario_nome'],
+            'Exportação PDF do Painel Geral',
+            'Relatório sincronizado exportado (' . count($rowsPdf) . ' registro(s))' . ($termoBusca !== '' ? ' com filtro "' . $termoBusca . '".' : '.'),
+            'sucesso'
+        );
+    }
+    ?>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório Painel Geral - Acampamento "No Limite com Cristo"</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 12mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111827;
+            background: #ffffff;
+            font-size: 11px;
+        }
+        .pdf-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #f3f4f6;
+            border-bottom: 1px solid #d1d5db;
+            margin-bottom: 14px;
+        }
+        .pdf-btn {
+            padding: 7px 14px;
+            border-radius: 5px;
+            border: 1px solid #111827;
+            background: #111827;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .pdf-btn-sec {
+            background: #ffffff;
+            color: #111827;
+        }
+        .pdf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #111827;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .pdf-header h1 {
+            margin: 0 0 4px 0;
+            font-size: 16px;
+        }
+        .pdf-meta {
+            text-align: right;
+            font-size: 10.5px;
+            color: #374151;
+        }
+        .resumo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .resumo-box {
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            padding: 7px 9px;
+            background: #f9fafb;
+        }
+        .resumo-box span {
+            display: block;
+            font-size: 9.5px;
+            text-transform: uppercase;
+            color: #4b5563;
+            font-weight: 700;
+        }
+        .resumo-box strong {
+            font-size: 14px;
+            color: #111827;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 5px 6px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #f3f4f6;
+            font-size: 9.5px;
+            text-transform: uppercase;
+        }
+        .alerta {
+            color: #991b1b;
+            font-weight: 700;
+        }
+        .pendente {
+            color: #92400e;
+            font-weight: 700;
+        }
+        .pago {
+            color: #166534;
+            font-weight: 700;
+        }
+        @media print {
+            .pdf-toolbar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="pdf-toolbar">
+        <div>
+            <strong>Exportação Sincronizada do Painel Geral</strong>
+            <?php if ($termoBusca !== ''): ?>
+                <span>• Filtro aplicado: "<?php echo h($termoBusca); ?>"</span>
+            <?php endif; ?>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="button" class="pdf-btn" onclick="window.print()">Salvar / Imprimir PDF</button>
+            <a href="dashboard.php<?php echo $termoBusca !== '' ? '?q=' . urlencode($termoBusca) : ''; ?>" class="pdf-btn pdf-btn-sec">Voltar ao Painel</a>
+        </div>
+    </div>
+
+    <div class="pdf-header">
+        <div>
+            <h1>Painel Geral de Gestão — Acampamento "No Limite com Cristo"</h1>
+            <div>Base sincronizada de inscrições, métricas e alertas operacionais</div>
+        </div>
+        <div class="pdf-meta">
+            <div><strong>Gerado em:</strong> <?php echo h(date('d/m/Y H:i')); ?></div>
+            <div><strong>Responsável:</strong> <?php echo h((string) ($_SESSION['usuario_nome'] ?? 'Usuário')); ?></div>
+            <div><strong>Registros no relatório:</strong> <?php echo count($rowsPdf); ?> de <?php echo $total_inscritos; ?></div>
+        </div>
+    </div>
+
+    <div class="resumo-grid">
+        <div class="resumo-box"><span>Total Inscritos</span><strong><?php echo $total_inscritos; ?></strong></div>
+        <div class="resumo-box"><span>Pagamentos Pendentes</span><strong><?php echo $total_pendentes; ?></strong></div>
+        <div class="resumo-box"><span>Uso de Medicamento</span><strong><?php echo $total_med; ?></strong></div>
+        <div class="resumo-box"><span>Alergias Registradas</span><strong><?php echo $total_alergias; ?></strong></div>
+        <div class="resumo-box"><span>Restrições Alimentares</span><strong><?php echo $total_restricoes; ?></strong></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>CPF (Masc.)</th>
+                <th>Gênero</th>
+                <th>Mala</th>
+                <th>Camisa</th>
+                <th>Restrição</th>
+                <th>Alergia</th>
+                <th>Med.</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!empty($rowsPdf)): ?>
+                <?php foreach ($rowsPdf as $r): ?>
+                    <?php
+                        $medR = (($r['medicamento_controlado'] ?? '') !== '') ? (string) $r['medicamento_controlado'] : 'Não';
+                        $restR = (($r['restricao_alimentar'] ?? '') === 'Sim')
+                            ? 'Sim: ' . (string) ($r['descricao_alimentar'] ?? '')
+                            : 'Não';
+                        $alerR = (($r['alergia'] ?? '') === 'Sim')
+                            ? 'Sim: ' . (string) ($r['descricao_alergia'] ?? '')
+                            : 'Não';
+                        $stR = (($r['status_pagamento'] ?? '') === 'Pendente') ? 'Pendente' : 'Pago';
+                    ?>
+                    <tr>
+                        <td><?php echo (int) ($r['id'] ?? 0); ?></td>
+                        <td><strong><?php echo h((string) ($r['nome'] ?? '')); ?></strong></td>
+                        <td><?php echo h(mascarar_cpf((string) ($r['cpf'] ?? ''))); ?></td>
+                        <td><?php echo h((string) ($r['genero'] ?? '')); ?></td>
+                        <td><?php echo h((string) ($r['codigo_mala'] ?? '')); ?></td>
+                        <td><?php echo h((string) ($r['tamanho_camiseta'] ?? '-')); ?></td>
+                        <td class="<?php echo ($r['restricao_alimentar'] ?? '') === 'Sim' ? 'alerta' : ''; ?>"><?php echo h($restR); ?></td>
+                        <td class="<?php echo ($r['alergia'] ?? '') === 'Sim' ? 'alerta' : ''; ?>"><?php echo h($alerR); ?></td>
+                        <td><?php echo h($medR); ?></td>
+                        <td class="<?php echo $stR === 'Pendente' ? 'pendente' : 'pago'; ?>"><?php echo h($stR); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="10" style="text-align:center;padding:16px;">Nenhum registro encontrado para exportação.</td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => window.print(), 200);
+        });
+    </script>
+</body>
+</html>
+    <?php
+    if (isset($conn)) {
+        $conn->close();
+    }
+    exit();
+}
+
 $logoCandidates = [
     'assets/img/acampamento_img.png',
     'acampamento_img.png',
@@ -281,6 +529,8 @@ $sidebarItems = array_merge([
         'active' => false,
     ],
 ], array_map(static fn(array $item): array => $item + ['active' => $item['href'] === 'dashboard.php'], $otherSidebarItems));
+
+$buscaInicial = t((string) ($_GET['q'] ?? ''));
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -553,6 +803,31 @@ $sidebarItems = array_merge([
             font-size: 13px;
             color: var(--text-muted);
             margin: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .btn-pdf {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            border: 1px solid #e2e8f0;
+            color: #090b0f;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+        .btn-pdf:hover {
+            background: #ffffff;
         }
         .header-counter {
             flex-shrink: 0;
@@ -1077,7 +1352,10 @@ $sidebarItems = array_merge([
                     <h1>Painel Geral de Gestão</h1>
                     <p>Acompanhe as métricas, restrições e base de dados completa das inscrições</p>
                 </div>
-                <div class="header-counter"><?php echo (int) $total_inscritos; ?> inscrito(s)</div>
+                <div class="header-right">
+                    <a href="dashboard.php?exportar=pdf" id="btnExportarPdf" class="btn-pdf">⬇ Baixar PDF</a>
+                    <div class="header-counter"><?php echo (int) $total_inscritos; ?> inscrito(s)</div>
+                </div>
             </div>
 
             <?php if (isset($erro_exclusao)): ?>
@@ -1180,7 +1458,7 @@ $sidebarItems = array_merge([
             <div class="action-bar">
                 <strong>Base de Dados Completa - Inscrições</strong>
                 <div class="search-box">
-                    <input type="text" id="searchInput" autocomplete="off" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="filtrarTabela()">
+                    <input type="text" id="searchInput" autocomplete="off" value="<?php echo h($buscaInicial); ?>" placeholder="Pesquisar por nome, CPF ou mala..." onkeyup="filtrarTabela()">
                 </div>
             </div>
 
@@ -1393,9 +1671,18 @@ function ocultarPainel() {
     secaoAtiva = null;
 }
 
+function sincronizarLinkPdf(termo) {
+    const btnPdf = document.getElementById('btnExportarPdf');
+    if (!btnPdf) return;
+    const base = 'dashboard.php?exportar=pdf';
+    btnPdf.href = termo !== '' ? (base + '&q=' + encodeURIComponent(termo)) : base;
+}
+
 function filtrarTabela() {
     const input = document.getElementById('searchInput');
     const filter = input ? input.value.toLowerCase().trim() : '';
+    sincronizarLinkPdf(filter);
+
     const table = document.getElementById('tabelaInscritos');
     if (!table) return;
 
@@ -1418,6 +1705,10 @@ function filtrarTabela() {
 
         tr.style.display = match ? '' : 'none';
     });
+}
+
+if (document.getElementById('searchInput') && document.getElementById('searchInput').value.trim() !== '') {
+    filtrarTabela();
 }
 </script>
 
