@@ -328,7 +328,7 @@ $sidebarItems = array_merge([
         }
 
         .sidebar {
-            width: 256px;
+            width: 230px;
             flex-shrink: 0;
             background: var(--bg-sidebar);
             border-right: 1px solid var(--border-subtle);
@@ -344,17 +344,17 @@ $sidebarItems = array_merge([
         }
 
         .sidebar-top {
-            padding: 18px 16px;
+            padding: 16px 14px;
             border-bottom: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 10px;
+            gap: 8px;
         }
         .sidebar-logo-box {
             width: 100%;
-            max-width: 148px;
+            max-width: 140px;
             padding: 6px;
             border-radius: 8px;
             background: #000000;
@@ -363,7 +363,7 @@ $sidebarItems = array_merge([
         .sidebar-logo-box img {
             display: block;
             width: 100%;
-            max-height: 92px;
+            max-height: 86px;
             object-fit: contain;
         }
         .sidebar-brand-title {
@@ -381,7 +381,7 @@ $sidebarItems = array_merge([
         }
 
         .sidebar-nav {
-            padding: 14px 12px;
+            padding: 12px 10px;
             display: flex;
             flex-direction: column;
             gap: 4px;
@@ -391,7 +391,7 @@ $sidebarItems = array_merge([
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 9px 12px;
+            padding: 9px 11px;
             border-radius: 6px;
             color: var(--text-secondary);
             text-decoration: none;
@@ -418,7 +418,7 @@ $sidebarItems = array_merge([
         }
 
         .sidebar-footer {
-            padding: 12px;
+            padding: 12px 10px;
             border-top: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
@@ -466,11 +466,11 @@ $sidebarItems = array_merge([
         .main-content {
             flex: 1;
             min-width: 0;
-            padding: 28px 32px;
+            padding: 22px 20px;
         }
         .container {
             width: 100%;
-            max-width: 1160px;
+            max-width: 1580px;
             margin: 0 auto;
         }
 
@@ -525,8 +525,8 @@ $sidebarItems = array_merge([
             background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
-            padding: 24px 28px;
-            margin-bottom: 22px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -570,7 +570,7 @@ $sidebarItems = array_merge([
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 16px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
         .metric-card {
             background: var(--bg-card);
@@ -638,7 +638,7 @@ $sidebarItems = array_merge([
             padding: 20px;
             border-radius: 8px;
             border: 1px solid var(--border-subtle);
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
         }
         .panel-section {
@@ -775,7 +775,7 @@ $sidebarItems = array_merge([
             justify-content: space-between;
             align-items: center;
             background: var(--bg-sidebar);
-            padding: 13px 16px;
+            padding: 12px 16px;
             border-radius: 8px 8px 0 0;
             border: 1px solid var(--border-subtle);
             border-bottom: none;
@@ -818,24 +818,38 @@ $sidebarItems = array_merge([
             width: 100%;
             border-collapse: collapse;
             text-align: left;
-            font-size: 13px;
-            white-space: nowrap;
+            font-size: 12.5px;
         }
         th {
             background: var(--bg-sidebar);
             color: var(--text-muted);
-            padding: 12px 14px;
+            padding: 10px 8px;
             font-weight: 700;
-            font-size: 11px;
+            font-size: 10.5px;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.04em;
             border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
         }
         td {
-            padding: 12px 14px;
+            padding: 9px 8px;
             border-bottom: 1px solid var(--border-subtle);
             color: var(--text-secondary);
             vertical-align: middle;
+        }
+        .col-nowrap {
+            white-space: nowrap;
+        }
+        .col-nome {
+            min-width: 140px;
+            max-width: 190px;
+            white-space: normal;
+            line-height: 1.25;
+        }
+        .col-desc {
+            max-width: 150px;
+            white-space: normal;
+            line-height: 1.25;
         }
         tbody tr:last-child td {
             border-bottom: 0;
@@ -847,21 +861,22 @@ $sidebarItems = array_merge([
         .cpf-cell {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 5px;
+            white-space: nowrap;
         }
         .cpf-valor {
             font-family: monospace;
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--text-secondary);
         }
         .btn-revelar-cpf {
-            padding: 3px 7px;
+            padding: 2px 6px;
             border-radius: 4px;
             background: var(--bg-elevated);
             border: 1px solid var(--border-strong);
             color: var(--silver-highlight);
             font-family: inherit;
-            font-size: 10.5px;
+            font-size: 10px;
             font-weight: 700;
             cursor: pointer;
             transition: background-color 0.15s, border-color 0.15s, color 0.15s;
@@ -878,10 +893,11 @@ $sidebarItems = array_merge([
 
         .badge {
             display: inline-block;
-            padding: 3px 8px;
+            padding: 3px 7px;
             border-radius: 4px;
             font-size: 11px;
             font-weight: 700;
+            line-height: 1.25;
         }
         .badge-pending {
             background: rgba(217, 119, 6, 0.18);
@@ -905,22 +921,34 @@ $sidebarItems = array_merge([
         }
         .codigo-badge {
             font-family: monospace;
+            font-size: 11.5px;
             background: var(--bg-elevated);
             border: 1px solid var(--border-strong);
-            padding: 3px 7px;
+            padding: 2px 6px;
             border-radius: 4px;
             font-weight: 700;
             color: var(--text-primary);
+            white-space: nowrap;
         }
 
+        .acoes-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .acoes-wrap form {
+            margin: 0;
+            display: inline-flex;
+        }
         .btn-acao {
-            padding: 5px 10px;
+            padding: 4px 8px;
             border-radius: 5px;
             font-family: inherit;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             text-decoration: none;
-            margin-right: 4px;
             display: inline-block;
             transition: background-color 0.15s, border-color 0.15s, color 0.15s;
         }
@@ -1182,9 +1210,9 @@ $sidebarItems = array_merge([
                                     $medVal = (($row['medicamento_controlado'] ?? '') !== '') ? $row['medicamento_controlado'] : 'Não';
                                 ?>
                                 <tr>
-                                    <td><?php echo $idInscricao; ?></td>
-                                    <td><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
-                                    <td>
+                                    <td class="col-nowrap"><?php echo $idInscricao; ?></td>
+                                    <td class="col-nome"><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
+                                    <td class="col-nowrap">
                                         <span class="cpf-cell">
                                             <span class="cpf-valor" id="cpf-text-<?php echo $idInscricao; ?>"><?php echo h($cpfMascarado); ?></span>
                                             <?php if ($cpfMascarado !== '-'): ?>
@@ -1200,11 +1228,11 @@ $sidebarItems = array_merge([
                                             <?php endif; ?>
                                         </span>
                                     </td>
-                                    <td><?php echo h($row['genero'] ?? ''); ?></td>
-                                    <td><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
-                                    <td><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
+                                    <td class="col-nowrap"><?php echo h($row['genero'] ?? ''); ?></td>
+                                    <td class="col-nowrap"><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
+                                    <td class="col-nowrap"><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
 
-                                    <td>
+                                    <td class="col-desc">
                                         <?php if (($row['restricao_alimentar'] ?? '') === 'Sim'): ?>
                                             <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alimentar'] ?? ''); ?></span>
                                         <?php else: ?>
@@ -1212,7 +1240,7 @@ $sidebarItems = array_merge([
                                         <?php endif; ?>
                                     </td>
 
-                                    <td>
+                                    <td class="col-desc">
                                         <?php if (($row['alergia'] ?? '') === 'Sim'): ?>
                                             <span class="badge badge-alert">Sim: <?php echo h($row['descricao_alergia'] ?? ''); ?></span>
                                         <?php else: ?>
@@ -1220,9 +1248,9 @@ $sidebarItems = array_merge([
                                         <?php endif; ?>
                                     </td>
 
-                                    <td><?php echo h($medVal); ?></td>
+                                    <td class="col-nowrap"><?php echo h($medVal); ?></td>
 
-                                    <td>
+                                    <td class="col-nowrap">
                                         <?php if (($row['status_pagamento'] ?? '') === 'Pendente'): ?>
                                             <span class="badge badge-pending">Pendente</span>
                                         <?php else: ?>
@@ -1230,14 +1258,16 @@ $sidebarItems = array_merge([
                                         <?php endif; ?>
                                     </td>
 
-                                    <td style="text-align: center;">
-                                        <a href="editar.php?id=<?php echo $idInscricao; ?>" class="btn-acao btn-editar">Editar</a>
-                                        <form method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo $idInscricao; ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
-                                            <input type="hidden" name="acao" value="excluir">
-                                            <input type="hidden" name="id" value="<?php echo $idInscricao; ?>">
-                                            <button type="submit" class="btn-acao btn-excluir">Excluir</button>
-                                        </form>
+                                    <td class="col-nowrap" style="text-align: center;">
+                                        <div class="acoes-wrap">
+                                            <a href="editar.php?id=<?php echo $idInscricao; ?>" class="btn-acao btn-editar">Editar</a>
+                                            <form method="post" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo $idInscricao; ?>?');">
+                                                <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
+                                                <input type="hidden" name="acao" value="excluir">
+                                                <input type="hidden" name="id" value="<?php echo $idInscricao; ?>">
+                                                <button type="submit" class="btn-acao btn-excluir">Excluir</button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endwhile; ?>
