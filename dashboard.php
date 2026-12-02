@@ -14,6 +14,87 @@ function t(?string $value): string
     return trim((string) ($value ?? ''));
 }
 
+function mascarar_cpf(?string $cpf): string
+{
+    $limpo = t((string) ($cpf ?? ''));
+    if ($limpo === '') {
+        return '-';
+    }
+
+    $digitos = preg_replace('/\D+/', '', $limpo);
+    if (strlen($digitos) === 11) {
+        $p2 = substr($digitos, 3, 3);
+        $p3 = substr($digitos, 6, 3);
+        return '***.'.$p2.'.'.$p3.'-**';
+    }
+
+    return '***.XXX.XXX-**';
+}
+
+function formatar_cpf_completo(?string $cpf): string
+{
+    $limpo = t((string) ($cpf ?? ''));
+    if ($limpo === '') {
+        return '-';
+    }
+
+    $digitos = preg_replace('/\D+/', '', $limpo);
+    if (strlen($digitos) === 11) {
+        return substr($digitos, 0, 3) . '.'
+             . substr($digitos, 3, 3) . '.'
+             . substr($digitos, 6, 3) . '-'
+             . substr($digitos, 9, 2);
+    }
+
+    return $limpo;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'revelar_cpf') {
+    header('Content-Type: application/json; charset=UTF-8');
+    verify_csrf();
+
+    $idInscricao = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$idInscricao) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'mensagem' => 'ID inválido.']);
+        exit();
+    }
+
+    $stmt = $conn->prepare('SELECT id, nome, cpf FROM inscricoes WHERE id = ?');
+    $stmt->bind_param('i', $idInscricao);
+    $stmt->execute();
+    $registro = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$registro) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'mensagem' => 'Inscrição não encontrada.']);
+        exit();
+    }
+
+    $cpfFormatado = formatar_cpf_completo((string) ($registro['cpf'] ?? ''));
+
+    audit_event(
+        $conn,
+        'seguranca',
+        (int) $_SESSION['usuario_id'],
+        (string) $_SESSION['usuario_nome'],
+        'Visualização de CPF completo',
+        'CPF completo revelado no painel para inscrição ID ' . $idInscricao . ' (' . ($registro['nome'] ?? '') . ').',
+        'sucesso'
+    );
+
+    echo json_encode([
+        'ok' => true,
+        'id' => $idInscricao,
+        'cpf' => $cpfFormatado,
+    ]);
+    if (isset($conn)) {
+        $conn->close();
+    }
+    exit();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'excluir') {
     verify_csrf();
     $idExcluir = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
@@ -763,6 +844,38 @@ $sidebarItems = array_merge([
             background-color: var(--bg-card-hover);
         }
 
+        .cpf-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .cpf-valor {
+            font-family: monospace;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+        .btn-revelar-cpf {
+            padding: 3px 7px;
+            border-radius: 4px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--silver-highlight);
+            font-family: inherit;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        }
+        .btn-revelar-cpf:hover:not(:disabled) {
+            background: var(--bg-card-hover);
+            border-color: var(--silver-highlight);
+            color: #ffffff;
+        }
+        .btn-revelar-cpf:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
         .badge {
             display: inline-block;
             padding: 3px 8px;
@@ -1064,12 +1177,29 @@ $sidebarItems = array_merge([
                         <?php if ($total_inscritos > 0): ?>
                             <?php while ($row = $result->fetch_assoc()): ?>
                                 <?php
+                                    $idInscricao = (int) ($row['id'] ?? 0);
+                                    $cpfMascarado = mascarar_cpf((string) ($row['cpf'] ?? ''));
                                     $medVal = (($row['medicamento_controlado'] ?? '') !== '') ? $row['medicamento_controlado'] : 'Não';
                                 ?>
                                 <tr>
-                                    <td><?php echo (int) ($row['id'] ?? 0); ?></td>
+                                    <td><?php echo $idInscricao; ?></td>
                                     <td><strong style="color: var(--text-primary);"><?php echo h($row['nome'] ?? ''); ?></strong></td>
-                                    <td><?php echo h($row['cpf'] ?? ''); ?></td>
+                                    <td>
+                                        <span class="cpf-cell">
+                                            <span class="cpf-valor" id="cpf-text-<?php echo $idInscricao; ?>"><?php echo h($cpfMascarado); ?></span>
+                                            <?php if ($cpfMascarado !== '-'): ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn-revelar-cpf"
+                                                    id="btn-cpf-<?php echo $idInscricao; ?>"
+                                                    onclick="revelarCpfAuditado(<?php echo $idInscricao; ?>, this)"
+                                                    title="Revelar CPF completo (registrado em auditoria)"
+                                                >
+                                                    Revelar
+                                                </button>
+                                            <?php endif; ?>
+                                        </span>
+                                    </td>
                                     <td><?php echo h($row['genero'] ?? ''); ?></td>
                                     <td><span class="codigo-badge"><?php echo h($row['codigo_mala'] ?? ''); ?></span></td>
                                     <td><strong style="color: var(--text-primary);"><?php echo h(($row['tamanho_camiseta'] ?? '') !== '' ? $row['tamanho_camiseta'] : '-'); ?></strong></td>
@@ -1101,11 +1231,11 @@ $sidebarItems = array_merge([
                                     </td>
 
                                     <td style="text-align: center;">
-                                        <a href="editar.php?id=<?php echo (int) ($row['id'] ?? 0); ?>" class="btn-acao btn-editar">Editar</a>
-                                        <form method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo (int) ($row['id'] ?? 0); ?>?');">
+                                        <a href="editar.php?id=<?php echo $idInscricao; ?>" class="btn-acao btn-editar">Editar</a>
+                                        <form method="post" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir o cadastro ID <?php echo $idInscricao; ?>?');">
                                             <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
                                             <input type="hidden" name="acao" value="excluir">
-                                            <input type="hidden" name="id" value="<?php echo (int) ($row['id'] ?? 0); ?>">
+                                            <input type="hidden" name="id" value="<?php echo $idInscricao; ?>">
                                             <button type="submit" class="btn-acao btn-excluir">Excluir</button>
                                         </form>
                                     </td>
@@ -1128,6 +1258,7 @@ $sidebarItems = array_merge([
 </div>
 
 <script>
+const csrfTokenDashboard = <?php echo json_encode((string) csrf_token()); ?>;
 const sidebar = document.getElementById('sidebar');
 const backdrop = document.getElementById('sidebarBackdrop');
 const toggleBtn = document.getElementById('menuToggle');
@@ -1155,6 +1286,45 @@ document.addEventListener('keydown', (event) => {
         setSidebarOpen(false);
     }
 });
+
+async function revelarCpfAuditado(idInscricao, botao) {
+    const alvo = document.getElementById('cpf-text-' + idInscricao);
+    if (!alvo || !botao) return;
+
+    const textoOriginalBotao = botao.textContent;
+    botao.disabled = true;
+    botao.textContent = '...';
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('csrf_token', csrfTokenDashboard);
+        formData.append('acao', 'revelar_cpf');
+        formData.append('id', String(idInscricao));
+
+        const resp = await fetch('dashboard.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData.toString()
+        });
+
+        const data = await resp.json();
+        if (resp.ok && data && data.ok && data.cpf) {
+            alvo.textContent = data.cpf;
+            botao.textContent = 'Auditado';
+        } else {
+            botao.disabled = false;
+            botao.textContent = textoOriginalBotao;
+            alert((data && data.mensagem) ? data.mensagem : 'Não foi possível revelar o CPF.');
+        }
+    } catch (e) {
+        botao.disabled = false;
+        botao.textContent = textoOriginalBotao;
+        alert('Erro de comunicação ao registrar visualização do CPF.');
+    }
+}
 
 let secaoAtiva = null;
 
