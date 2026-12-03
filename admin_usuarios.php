@@ -216,6 +216,12 @@ $otherSidebarItems = [
         'label' => 'Auditoria',
         'visible' => $isSuperAdmin,
     ],
+    [
+        'href' => 'backups.php',
+        'icon' => '💾',
+        'label' => 'Backups',
+        'visible' => $isSuperAdmin,
+    ],
 ];
 
 $otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
