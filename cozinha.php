@@ -602,7 +602,6 @@ $sidebarItems = array_merge([
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 

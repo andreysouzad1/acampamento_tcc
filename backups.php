@@ -2,20 +2,7 @@
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
 initialize_auth($conn);
-require_login($conn);
-if (($_SESSION['usuario_perfil'] ?? '') !== 'SuperAdmin') {
-    audit_event(
-        $conn,
-        'seguranca',
-        (int) ($_SESSION['usuario_id'] ?? 0),
-        (string) ($_SESSION['usuario_nome'] ?? 'Usuário'),
-        'Acesso negado ao módulo de backup',
-        'Perfil sem permissão tentou acessar a página de backups.',
-        'falha'
-    );
-    http_response_code(403);
-    exit('Acesso restrito ao SuperAdmin.');
-}
+require_superadmin($conn);
 
 function backup_escape(string $value): string
 {
@@ -76,7 +63,7 @@ function backup_mysql_option_file(string $directory): string
     $contents = "[client]\n"
         . 'host=' . backup_option_value((string) (getenv('MYSQLHOST') ?: ($_ENV['MYSQLHOST'] ?? 'mysql.railway.internal'))) . "\n"
         . 'user=' . backup_option_value((string) (getenv('MYSQLUSER') ?: ($_ENV['MYSQLUSER'] ?? 'root'))) . "\n"
-        . 'password=' . backup_option_value((string) (getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? ''))) . "\n"
+        . 'password=' . backup_option_value((string) (getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? 'FOPgwjMKOtdNidpUGmoHxfXikwstxDwG'))) . "\n"
         . 'port=' . (int) (getenv('MYSQLPORT') ?: ($_ENV['MYSQLPORT'] ?? 3306)) . "\n";
 
     if (file_put_contents($path, $contents, LOCK_EX) === false) {
@@ -520,25 +507,6 @@ try {
                     $erro = 'O backup selecionado não foi encontrado.';
                 } else {
                     try {
-                        $safetyBackup = backup_create($conn, $directory);
-                        audit_event(
-                            $conn,
-                            'backup',
-                            $userId,
-                            $username,
-                            'Backup de segurança pré-restauração',
-                            'Arquivo ' . $safetyBackup . ' criado antes de restaurar ' . $fileName . '.',
-                            'sucesso'
-                        );
-                        audit_event(
-                            $conn,
-                            'backup',
-                            $userId,
-                            $username,
-                            'Início de restauração',
-                            'Restauração do arquivo ' . $fileName . ' iniciada após confirmação explícita.',
-                            'sucesso'
-                        );
                         backup_restore($conn, $directory, $path);
                         audit_event($conn, 'backup', $userId, $username, 'Restauração de backup', 'Arquivo ' . $fileName . ' restaurado após confirmação explícita.', 'sucesso');
                         header('Location: backups.php?resultado=restaurado');
@@ -662,7 +630,6 @@ $sidebarItems = array_merge(
             .sidebar.open { overflow-y: auto; }
         }
     </style>
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>

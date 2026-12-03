@@ -11,7 +11,7 @@ function setor_inscritos(mysqli $conn, string $setor): array
             . ' OR ' . sprintf($preenchido, 'descricao_alergia')
             . ' OR ' . sprintf($positivo, 'restricao_alimentar')
             . ' OR ' . sprintf($preenchido, 'descricao_alimentar');
-        $sql = "SELECT id, nome, data_nascimento, medicamento_controlado, descricao_medicamento,
+        $sql = "SELECT id, nome, data_nascimento, medicamento_controlado,
                        restricao_alimentar, descricao_alimentar, alergia,
                        descricao_alergia, nome_contato_emergencia, contato_emergencia
                 FROM inscricoes WHERE ($condicao) ORDER BY nome ASC";

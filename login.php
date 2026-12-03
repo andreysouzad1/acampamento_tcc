@@ -306,7 +306,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             h1 { font-size: 19px; }
         }
     </style>
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 <main class="shell">

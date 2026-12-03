@@ -7,33 +7,45 @@ ini_set('display_errors', '0');
 
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/inscricao_schema.php';
+initialize_auth($conn);
 require_login($conn);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 }
+
+use PHPMailer\PHPMailer\Exception;
+use PHPMailer\PHPMailer\PHPMailer;
+
+require_once __DIR__ . '/PHPMailer/Exception.php';
+require_once __DIR__ . '/PHPMailer/PHPMailer.php';
+require_once __DIR__ . '/PHPMailer/SMTP.php';
 
 function h(?string $value): string
 {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
-function renderErroBox(string $titulo, string $mensagem): void
+function renderErroBox(string $titulo, string $mensagem, string $detalhe = ''): void
 {
-    echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<meta name="color-scheme" content="dark"><link rel="stylesheet" href="site-theme.css"><title>'
-        . h($titulo) . '</title></head><body><main class="form-result-card">'
-        . '<h1>' . h($titulo) . '</h1><p>' . h($mensagem) . '</p>'
-        . '<a class="btn-primary" href="formulario.php">Voltar ao formulário</a></main></body></html>';
+    echo "<div style='font-family: Arial, sans-serif; max-width: 560px; margin: 50px auto; padding: 25px; border: 1px solid #f5c6cb; background: #f8d7da; color: #721c24; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);'>";
+    echo "<h3 style='margin-top: 0; color: #721c24;'>" . h($titulo) . "</h3>";
+    echo "<p>" . h($mensagem) . "</p>";
+    if ($detalhe !== '') {
+        echo "<pre style='background:#fff; color:#333; padding:10px; border-radius:4px; overflow:auto; font-size:12px;'>" . h($detalhe) . "</pre>";
+    }
+    echo "<br><a href='formulario.php' style='background-color: #721c24; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;'>Voltar e Corrigir</a>";
+    echo "</div>";
 }
 
-ensure_inscricao_medicamento_column($conn);
-
-function post_text(string $key): string
-{
-    $value = $_POST[$key] ?? '';
-    return is_string($value) ? trim($value) : '';
+$apiKey = getenv('ASAAS_API_KEY') ?: ($_ENV['ASAAS_API_KEY'] ?? '');
+if (!$apiKey) {
+    exit('Erro: A chave de API do Asaas não está configurada no servidor.');
 }
+$headers = [
+    'Content-Type: application/json',
+    'access_token: ' . $apiKey,
+    'User-Agent: TCC-Acampamento-Andrey',
+];
 
 function validaCPF($cpf): bool
 {
@@ -54,124 +66,75 @@ function validaCPF($cpf): bool
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nome = post_text('nome');
-    $cpf = post_text('cpf');
+    $nome = trim((string) ($_POST['nome'] ?? ''));
+    $cpf = trim((string) ($_POST['cpf'] ?? ''));
 
     if (!validaCPF($cpf)) {
         renderErroBox(
             'Erro de Validação!',
-            'O CPF informado é inválido ou incompleto. Confira os 11 dígitos e tente novamente.'
+            'O CPF informado é inválido ou incompleto: ' . $cpf,
+            'Certifique-se de preencher todos os 11 dígitos corretamente.'
         );
         exit();
     }
 
-    $data_nascimento = post_text('data_nascimento');
-    $genero = post_text('genero');
-    $telefone = post_text('telefone');
-    $email = post_text('email');
+    $data_nascimento = trim((string) ($_POST['data_nascimento'] ?? ''));
+    $genero = trim((string) ($_POST['genero'] ?? ''));
+    $telefone = trim((string) ($_POST['telefone'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
 
-    $cep = post_text('cep');
-    $rua = post_text('rua');
-    $numero = post_text('numero');
-    $complemento = post_text('complemento');
-    $bairro = post_text('bairro');
-    $cidade = post_text('cidade');
-    $estado = strtoupper(post_text('estado'));
+    $cep = trim((string) ($_POST['cep'] ?? ''));
+    $rua = trim((string) ($_POST['rua'] ?? ''));
+    $numero = trim((string) ($_POST['numero'] ?? ''));
+    $complemento = trim((string) ($_POST['complemento'] ?? ''));
+    $bairro = trim((string) ($_POST['bairro'] ?? ''));
+    $cidade = trim((string) ($_POST['cidade'] ?? ''));
+    $estado = trim((string) ($_POST['estado'] ?? ''));
 
-    $medicamento_controlado = post_text('medicamento_controlado');
-    $descricao_medicamento = post_text('descricao_medicamento');
-    if ($medicamento_controlado !== 'Sim') {
-        $descricao_medicamento = null;
-    } elseif ($descricao_medicamento === '') {
-        $descricao_medicamento = null;
-    }
-    $restricao_alimentar = post_text('restricao_alimentar');
-    $descAlimRaw = post_text('descricao_alimentar');
+    $medicamento_controlado = trim((string) ($_POST['medicamento_controlado'] ?? ''));
+    $restricao_alimentar = trim((string) ($_POST['restricao_alimentar'] ?? ''));
+    $descAlimRaw = trim((string) ($_POST['descricao_alimentar'] ?? ''));
     $descricao_alimentar = $descAlimRaw !== '' ? $descAlimRaw : null;
 
-    $alergia = post_text('alergia');
-    $descAlerRaw = post_text('descricao_alergia');
+    $alergia = trim((string) ($_POST['alergia'] ?? ''));
+    $descAlerRaw = trim((string) ($_POST['descricao_alergia'] ?? ''));
     $descricao_alergia = $descAlerRaw !== '' ? $descAlerRaw : null;
 
-    $tamanho_camiseta = post_text('tamanho_camiseta');
+    $tamanho_camiseta = trim((string) ($_POST['tamanho_camiseta'] ?? ''));
 
-    $contato_emergencia = post_text('contato_emergencia');
-    $nome_contato_emergencia = post_text('nome_contato_emergencia');
-    $requiredFields = [
-        $nome,
-        $data_nascimento,
-        $genero,
-        $telefone,
-        $email,
-        $cep,
-        $rua,
-        $numero,
-        $bairro,
-        $cidade,
-        $estado,
-        $restricao_alimentar,
-        $alergia,
-        $tamanho_camiseta,
-        $contato_emergencia,
-        $nome_contato_emergencia
-    ];
-    $birthDate = DateTimeImmutable::createFromFormat('!Y-m-d', $data_nascimento);
+    $contato_emergencia = trim((string) ($_POST['contato_emergencia'] ?? ''));
+    $nome_contato_emergencia = trim((string) ($_POST['nome_contato_emergencia'] ?? ''));
 
-    if (
-        in_array('', $requiredFields, true)
-        || !$birthDate
-        || $birthDate->format('Y-m-d') !== $data_nascimento
-        || $birthDate > new DateTimeImmutable('today')
-        || !filter_var($email, FILTER_VALIDATE_EMAIL)
-        || !in_array($genero, ['Mulher', 'Homem'], true)
-        || !in_array($medicamento_controlado, ['Sim', 'Não'], true)
-        || !in_array($restricao_alimentar, ['Sim', 'Não'], true)
-        || !in_array($alergia, ['Sim', 'Não'], true)
-        || !in_array($tamanho_camiseta, ['P', 'M', 'G', 'GG', 'G1', 'G2', 'G3'], true)
-        || preg_match('/\A[A-Z]{2}\z/', $estado) !== 1
-        || strlen(preg_replace('/\D+/', '', $cep)) !== 8
-        || !in_array(strlen(preg_replace('/\D+/', '', $telefone)), [10, 11], true)
-        || !in_array(strlen(preg_replace('/\D+/', '', $contato_emergencia)), [10, 11], true)
-        || strlen((string) $descricao_medicamento) > 500
-        || strlen((string) $descricao_alimentar) > 500
-        || strlen((string) $descricao_alergia) > 500
-        || ($medicamento_controlado === 'Sim' && $descricao_medicamento === null)
-        || ($restricao_alimentar === 'Sim' && $descricao_alimentar === null)
-        || ($alergia === 'Sim' && $descricao_alergia === null)
-    ) {
-        renderErroBox('Revise os dados', 'Preencha os campos obrigatórios e as descrições das condições selecionadas.');
-        exit();
-    }
-
-    $codigo_mala = 'MALA-' . strtoupper(bin2hex(random_bytes(3)));
+    $codigo_mala = 'MALA-' . strtoupper(substr(md5(uniqid('', true)), 0, 6));
     $status_pagamento = 'Pendente';
 
     $sql = 'INSERT INTO inscricoes (
                 nome, cpf, data_nascimento, genero, telefone, email,
                 cep, rua, numero, complemento, bairro, cidade, estado,
-                medicamento_controlado, descricao_medicamento, restricao_alimentar, descricao_alimentar,
+                medicamento_controlado, restricao_alimentar, descricao_alimentar,
                 alergia, descricao_alergia, tamanho_camiseta,
                 contato_emergencia, nome_contato_emergencia, status_pagamento, codigo_mala
             ) VALUES (
                 ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?,
+                ?, ?, ?,
                 ?, ?, ?,
                 ?, ?, ?, ?
             )';
 
     try {
-        $transactionStarted = $conn->begin_transaction();
-        if (!$transactionStarted) {
-            throw new RuntimeException('Não foi possível iniciar a transação do cadastro.');
-        }
         $stmtInsert = $conn->prepare($sql);
         if ($stmtInsert === false) {
-            throw new RuntimeException('Não foi possível preparar a gravação da inscrição.');
+            renderErroBox(
+                'Erro ao preparar inserção no banco',
+                'Verifique se todas as colunas da query existem na tabela inscricoes.',
+                $conn->error
+            );
+            exit();
         }
 
         $stmtInsert->bind_param(
-            'ssssssssssssssssssssssss',
+            'sssssssssssssssssssssss',
             $nome,
             $cpf,
             $data_nascimento,
@@ -186,7 +149,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cidade,
             $estado,
             $medicamento_controlado,
-            $descricao_medicamento,
             $restricao_alimentar,
             $descricao_alimentar,
             $alergia,
@@ -211,29 +173,163 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Nova inscrição criada. Registro ' . $inscricao_id . '.',
                 'sucesso'
             );
-            $conn->commit();
-            $transactionStarted = false;
-            $_SESSION['inscricao_confirmacao'] = [
-                'id' => (int) $inscricao_id,
-                'codigo_mala' => $codigo_mala,
-                'pagamento_token' => bin2hex(random_bytes(32))
-            ];
-            header('Location: confirmacao.php', true, 303);
-            exit();
+            echo '<!-- Passo 1: Inserido no Banco com Sucesso -->';
+
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, 'https://sandbox.asaas.com/api/v3/customers');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+                'name' => $nome,
+                'email' => $email,
+                'phone' => $telefone,
+                'cpfCnpj' => preg_replace('/[^0-9]/', '', $cpf),
+            ]));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+
+            $responseCliente = curl_exec($ch);
+            $clienteData = json_decode((string) $responseCliente, true);
+
+            if (isset($clienteData['id'])) {
+                $clienteId = $clienteData['id'];
+                echo '<!-- Passo 2: Cliente Criado no Asaas -->';
+
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, 'https://sandbox.asaas.com/api/v3/payments');
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_POST, true);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+                    'customer' => $clienteId,
+                    'billingType' => 'PIX',
+                    'value' => 100.00,
+                    'dueDate' => date('Y-m-d', strtotime('+3 days')),
+                    'description' => 'Inscrição Acampamento - TCC',
+                ]));
+                curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+
+                $responseCobranca = curl_exec($ch);
+                $cobrancaData = json_decode((string) $responseCobranca, true);
+
+                if (isset($cobrancaData['id'])) {
+                    $paymentId = (string) $cobrancaData['id'];
+                    $invoiceUrl = isset($cobrancaData['invoiceUrl']) ? (string) $cobrancaData['invoiceUrl'] : '';
+
+                    $stmtUpdate = $conn->prepare('UPDATE inscricoes SET asaas_id = ? WHERE id = ?');
+                    if ($stmtUpdate !== false) {
+                        $stmtUpdate->bind_param('si', $paymentId, $inscricao_id);
+                        $stmtUpdate->execute();
+                        $stmtUpdate->close();
+                    }
+                    echo '<!-- Passo 3: Cobrança Pix Gerada -->';
+
+                    $smtpUser = getenv('SMTP_USER') ?: ($_ENV['SMTP_USER'] ?? 'testemail.acampamento@gmail.com');
+                    $smtpPass = getenv('SMTP_PASS') ?: ($_ENV['SMTP_PASS'] ?? 'xcis qwav spui bxxi');
+
+                    $mail = new PHPMailer(true);
+                    try {
+                        $mail->SMTPDebug = 0;
+                        $mail->isSMTP();
+                        $mail->Host = 'smtp.gmail.com';
+                        $mail->SMTPAuth = true;
+                        $mail->Username = $smtpUser;
+                        $mail->Password = $smtpPass;
+                        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                        $mail->Port = 587;
+                        $mail->CharSet = 'UTF-8';
+
+                        $mail->setFrom($smtpUser, 'Organização do Acampamento');
+                        $mail->addAddress($email, $nome);
+
+                        $nomeSeguro = h($nome);
+                        $codigoSeguro = h($codigo_mala);
+                        $urlSegura = h($invoiceUrl);
+
+                        $mail->isHTML(true);
+                        $mail->Subject = 'Confirmação de Inscrição - Acampamento';
+                        $mail->Body = "
+                            <div style='font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #ddd; padding: 20px; border-radius: 8px;'>
+                                <h2 style='color: #2563eb;'>Olá, {$nomeSeguro}!</h2>
+                                <p>A tua inscrição no <strong>Acampamento</strong> foi registada com sucesso!</p>
+                                
+                                <div style='background: #f8fafc; border-left: 4px solid #2563eb; padding: 15px; margin: 20px 0;'>
+                                    <p style='margin: 0;'><strong>Código da tua Bagagem:</strong> <span style='font-family: monospace; font-size: 18px; color: #1e293b;'>{$codigoSeguro}</span></p>
+                                    <small style='color: #64748b;'>Guarda este código para o dia do embarque.</small>
+                                </div>
+
+                                <h3>Orientações Importantes:</h3>
+                                <ul>
+                                    <li><strong>Check-in:</strong> Apresenta o teu CPF no momento do embarque.</li>
+                                    <li><strong>Bagagem:</strong> Cada participante tem direito a identificar a sua mala no local.</li>
+                                    <li><strong>Pagamento:</strong> Podes aceder à tua fatura Pix através do botão abaixo.</li>
+                                </ul>
+
+                                <br>
+                                <div style='text-align: center;'>
+                                    <a href='{$urlSegura}' target='_blank' rel='noopener noreferrer' style='background-color: #16a34a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;'>Pagar Inscrição via Pix</a>
+                                </div>
+
+                                <br><hr style='border: none; border-top: 1px solid #eee;'><br>
+                                <p style='font-size: 12px; color: #94a3b8; text-align: center;'>Esta é uma mensagem automática. Por favor não repondas a este e-mail.</p>
+                            </div>
+                        ";
+
+                        $mail->send();
+                    } catch (Exception $e) {
+                        error_log('Aviso PHPMailer (processa.php): ' . $mail->ErrorInfo);
+                    }
+
+                    $ch = curl_init();
+                    curl_setopt($ch, CURLOPT_URL, 'https://sandbox.asaas.com/api/v3/payments/' . urlencode($paymentId) . '/pixQrCode');
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+
+                    $responsePix = curl_exec($ch);
+                    $pixData = json_decode((string) $responsePix, true);
+
+                    echo "<div style='font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ccc; border-radius: 8px;'>";
+                    echo "<h2 style='color: #2e7d32;'>Inscrição realizada com sucesso!</h2>";
+
+                    echo "<div style='background: #e8f5e9; border: 1px dashed #2e7d32; padding: 12px; border-radius: 6px; margin-bottom: 20px; text-align: center;'>";
+                    echo '<strong>Código de Rastreio da Mala:</strong><br>';
+                    echo "<span style='font-size: 22px; font-weight: bold; color: #1b5e20; font-family: monospace;'>" . h($codigo_mala) . '</span>';
+                    echo '</div>';
+
+                    if (isset($pixData['encodedImage']) && !empty($pixData['encodedImage'])) {
+                        echo "<div style='text-align:center; margin-top:20px; background: #f9f9f9; padding: 15px; border-radius: 6px;'>";
+                        echo '<strong>QR Code Pix:</strong><br><br>';
+                        echo "<img src='data:image/png;base64," . h((string) $pixData['encodedImage']) . "' alt='QR Code Pix' style='max-width:200px;' /><br>";
+                        echo '</div>';
+                    }
+
+                    echo "<div style='margin-top: 25px; text-align: center;'>";
+                    echo "<a href='formulario.php' style='color: #555; text-decoration: underline;'>Fazer nova inscrição</a>";
+                    echo '</div>';
+                    echo '</div>';
+
+                    $conn->close();
+                    exit();
+                } else {
+                    echo '<h3>Erro ao criar cobrança no Asaas:</h3>';
+                    echo '<pre>' . h((string) $responseCobranca) . '</pre>';
+                }
+            } else {
+                echo '<h3>Erro ao criar cliente no Asaas:</h3>';
+                echo '<pre>' . h((string) $responseCliente) . '</pre>';
+            }
         } else {
             $dbError = $stmtInsert->error;
             $stmtInsert->close();
-            throw new RuntimeException('Não foi possível salvar a inscrição: ' . $dbError);
+            renderErroBox('Erro no Banco de Dados', 'Não foi possível inserir a inscrição (CPF duplicado ou restrição de coluna).', $dbError);
         }
     } catch (Throwable $e) {
-        if (!empty($transactionStarted)) {
-            try {
-                $conn->rollback();
-            } catch (Throwable $rollbackError) {
-                error_log('Falha ao reverter a inscrição: ' . $rollbackError->getMessage());
-            }
-        }
         error_log('Erro fatal em processa.php: ' . $e->getMessage() . ' em ' . $e->getFile() . ':' . $e->getLine());
-        renderErroBox('Não foi possível concluir a inscrição', 'Revise os campos e tente novamente. Se o problema continuar, contate o administrador.');
+        renderErroBox(
+            'Erro interno ao processar inscrição',
+            'Ocorreu uma exceção durante o cadastro.',
+            $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'
+        );
     }
 }

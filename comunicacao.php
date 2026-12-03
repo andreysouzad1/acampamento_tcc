@@ -586,7 +586,6 @@ $totalContatos = $result ? (int) $result->num_rows : 0;
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 

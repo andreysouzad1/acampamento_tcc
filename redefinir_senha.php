@@ -393,7 +393,6 @@ if (!$definindoSenha && $token !== '' && $mensagem === '' && $erro === '') {
             h1 { font-size: 19px; }
         }
     </style>
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 <main class="shell">

@@ -2,10 +2,8 @@
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/relatorio_setor.php';
-require_once __DIR__ . '/inscricao_schema.php';
 initialize_auth($conn);
 require_login($conn);
-ensure_inscricao_medicamento_column($conn);
 
 $erro = '';
 $inscritos = [];
@@ -27,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'nome' => (string) $inscrito['nome'],
                     'campos' => [
                         'Idade / nascimento: ' . setor_data_nascimento($inscrito['data_nascimento'] ?? null),
-                        'Medicamento controlado: ' . setor_descricao($inscrito['medicamento_controlado'] ?? null, $inscrito['descricao_medicamento'] ?? null),
+                        'Medicamento controlado: ' . (setor_flag_ativa($inscrito['medicamento_controlado'] ?? null) ? 'Sim' : '—'),
                         'Restrição alimentar: ' . setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null),
                         'Alergias: ' . setor_descricao($inscrito['alergia'] ?? null, $inscrito['descricao_alergia'] ?? null),
                         'Contato de emergência: ' . trim($contato . ($contato !== '' && $telefone !== '' ? ' - ' : '') . $telefone)
@@ -610,7 +608,6 @@ $sidebarItems = array_merge([
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
-    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 
@@ -706,11 +703,11 @@ $sidebarItems = array_merge([
                                 $nomeInscrito = (string) ($inscrito['nome'] ?? '');
                                 $nascimentoIdade = setor_data_nascimento($inscrito['data_nascimento'] ?? null);
                                 $medicamentoAtivo = setor_flag_ativa($inscrito['medicamento_controlado'] ?? null);
-                                $medicamentoTexto = setor_descricao($inscrito['medicamento_controlado'] ?? null, $inscrito['descricao_medicamento'] ?? null);
+                                $medicamentoTexto = $medicamentoAtivo ? 'Sim' : '—';
                                 $restricaoAlimentar = setor_descricao($inscrito['restricao_alimentar'] ?? null, $inscrito['descricao_alimentar'] ?? null);
                                 $alergiasTexto = setor_descricao($inscrito['alergia'] ?? null, $inscrito['descricao_alergia'] ?? null);
                                 $textoBusca = mb_strtolower(
-                                    $nomeInscrito . ' ' . $nascimentoIdade . ' ' . $medicamentoTexto . ' ' . ($medicamentoAtivo ? 'sim medicamento controlado' : '') . ' ' . $restricaoAlimentar . ' ' . $alergiasTexto,
+                                    $nomeInscrito . ' ' . $nascimentoIdade . ' ' . ($medicamentoAtivo ? 'sim medicamento controlado' : '') . ' ' . $restricaoAlimentar . ' ' . $alergiasTexto,
                                     'UTF-8'
                                 );
                             ?>
