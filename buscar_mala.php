@@ -727,6 +727,7 @@ $sidebarItems = array_merge([
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="dashboard-layout.css">
 </head>
 <body>
 
@@ -831,7 +832,7 @@ $sidebarItems = array_merge([
 
                 <div class="result-grid">
                     <!-- Coluna 1: Dados do Inscrito e Controle de Classe -->
-                    <div class="section-card" style="margin-bottom: 0;">
+                    <div class="section-card">
                         <div class="card-header">
                             <h3>Dados e Classificação</h3>
                         </div>
@@ -867,7 +868,7 @@ $sidebarItems = array_merge([
                     </div>
 
                     <!-- Coluna 2: Etiqueta de Bagagem -->
-                    <div class="section-card" style="margin-bottom: 0;">
+                    <div class="section-card">
                         <div class="card-header">
                             <h3>Etiqueta de Identificação</h3>
                             <button type="button" class="btn-toggle" onclick="toggleEtiqueta('etiqueta-box', this)">Ocultar</button>

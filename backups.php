@@ -821,6 +821,7 @@ $sidebarItems = array_merge(
             .page-header { flex-direction: column; align-items: flex-start; padding: 20px; }
         }
     </style>
+    <link rel="stylesheet" href="dashboard-layout.css">
 </head>
 <body>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>

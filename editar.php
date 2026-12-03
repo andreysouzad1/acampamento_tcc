@@ -92,6 +92,36 @@ if ($result->num_rows == 0) {
 }
 
 $inscrito = $result->fetch_assoc();
+$logoCandidates = ['assets/img/acampamento_img.png', 'acampamento_img.png'];
+$logoPath = $logoCandidates[0];
+foreach ($logoCandidates as $candidate) {
+    if (is_file(__DIR__ . DIRECTORY_SEPARATOR . $candidate)) {
+        $logoPath = $candidate;
+        break;
+    }
+}
+$podeEnfermagem = user_can_access_page($conn, 'enfermagem');
+$podeCozinha = user_can_access_page($conn, 'cozinha');
+$isSuperAdmin = (($_SESSION['usuario_perfil'] ?? '') === 'SuperAdmin');
+$nomeUsuario = (string) ($_SESSION['usuario_nome'] ?? 'Usuário');
+$perfilUsuario = (string) ($_SESSION['usuario_perfil'] ?? '');
+$otherSidebarItems = [
+    ['href' => 'formulario.php', 'icon' => '📝', 'label' => 'Nova Inscrição', 'visible' => true],
+    ['href' => 'dashboard.php', 'icon' => '📊', 'label' => 'Painel Geral', 'visible' => true],
+    ['href' => 'comunicacao.php', 'icon' => '💬', 'label' => 'Comunicação', 'visible' => true],
+    ['href' => 'buscar_mala.php', 'icon' => '🧳', 'label' => 'Malas', 'visible' => true],
+    ['href' => 'enfermagem.php', 'icon' => '🩺', 'label' => 'Enfermagem', 'visible' => $podeEnfermagem],
+    ['href' => 'cozinha.php', 'icon' => '🍽️', 'label' => 'Cozinha', 'visible' => $podeCozinha],
+    ['href' => 'admin_usuarios.php', 'icon' => '👥', 'label' => 'Usuários', 'visible' => $isSuperAdmin],
+    ['href' => 'logs_auditoria.php', 'icon' => '🛡️', 'label' => 'Auditoria', 'visible' => $isSuperAdmin],
+    ['href' => 'backups.php', 'icon' => '💾', 'label' => 'Backups', 'visible' => $isSuperAdmin],
+];
+$otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
+usort($otherSidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], $b['label']));
+$sidebarItems = array_merge(
+    [['href' => 'home.php', 'icon' => '🏠', 'label' => 'Início', 'active' => false]],
+    array_map(static fn(array $item): array => $item + ['active' => $item['href'] === 'dashboard.php'], $otherSidebarItems)
+);
 ?>
 
 <!DOCTYPE html>
@@ -192,26 +222,53 @@ $inscrito = $result->fetch_assoc();
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="dashboard-layout.css">
 </head>
-<body>
-
-<div class="container">
-
-    <div class="top-nav">
-        <a href="dashboard.php">Voltar ao Painel</a>
-        <?php if (user_can_access_page($conn, 'enfermagem')): ?><a href="enfermagem.php">Enfermagem</a><?php endif; ?>
-        <?php if (user_can_access_page($conn, 'cozinha')): ?><a href="cozinha.php">Cozinha</a><?php endif; ?>
-    </div>
-
-    <h2>Editar Inscrição (ID: <?php echo $inscrito['id']; ?>)</h2>
+<body class="edit-page">
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegação lateral do sistema">
+        <div>
+            <div class="sidebar-top">
+                <div class="sidebar-logo-box"><img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt="Logotipo do acampamento"></div>
+                <div class="sidebar-brand-title">No Limite com Cristo</div>
+                <div class="sidebar-brand-sub">Plataforma interna</div>
+            </div>
+            <nav class="sidebar-nav">
+                <?php foreach ($sidebarItems as $item): ?>
+                    <a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>" class="sidebar-link<?php echo $item['active'] ? ' active' : ''; ?>">
+                        <span class="nav-icon" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-badge">
+                <div class="user-badge-name"><?php echo htmlspecialchars($nomeUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="user-badge-role"><?php echo htmlspecialchars($perfilUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
+            </div>
+            <a href="logout.php" class="logout-link"><span aria-hidden="true">↪</span> Sair</a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="container">
+            <div class="mobile-topbar">
+                <div class="mobile-brand"><img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt=""><span>No Limite com Cristo</span></div>
+                <button type="button" class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+            </div>
+            <header class="page-header">
+                <div>
+                    <h1>Editar inscrição</h1>
+                    <p>Registro #<?php echo (int) $inscrito['id']; ?></p>
+                </div>
+            </header>
     
     <?php if (isset($erro)): ?>
-        <div style="background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 4px; margin-bottom: 20px; text-align: center;">
-            <?php echo $erro; ?>
-        </div>
+        <div class="alert-error" role="alert"><?php echo htmlspecialchars($erro, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
     <?php endif; ?>
 
-    <form action="editar.php?id=<?php echo $inscrito['id']; ?>" method="POST">
+    <form class="section-card" action="editar.php?id=<?php echo $inscrito['id']; ?>" method="POST">
         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
         
         <div class="form-group">
@@ -247,8 +304,8 @@ $inscrito = $result->fetch_assoc();
             <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($inscrito['email']); ?>" required>
         </div>
 
-        <hr style="border: 0; border-top: 1px solid #eee; margin: 25px 0;">
-        <h3 style="font-size: 16px; color: #444; margin-bottom: 15px;">Endereço</h3>
+        <hr>
+        <h3>Endereço</h3>
 
         <div class="form-row">
             <div class="form-group" style="flex: 1;">
@@ -287,7 +344,7 @@ $inscrito = $result->fetch_assoc();
             </div>
         </div>
 
-        <hr style="border: 0; border-top: 1px solid #eee; margin: 25px 0;">
+        <hr>
 
         <div class="form-group">
             <label>Faz uso de medicamento controlado?</label>
@@ -347,6 +404,9 @@ $inscrito = $result->fetch_assoc();
         <button type="submit">Salvar Alterações</button>
 
     </form>
+            <footer class="system-footer">Acampamento "No Limite com Cristo" • Plataforma interna de gestão</footer>
+        </div>
+    </main>
 </div>
 
 <script>
@@ -363,6 +423,20 @@ $inscrito = $result->fetch_assoc();
             input.value = '';
         }
     }
+
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const menuToggle = document.getElementById('menuToggle');
+    function setSidebarOpen(open) {
+        sidebar.classList.toggle('open', open);
+        backdrop.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', String(open));
+    }
+    menuToggle.addEventListener('click', () => setSidebarOpen(!sidebar.classList.contains('open')));
+    backdrop.addEventListener('click', () => setSidebarOpen(false));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && sidebar.classList.contains('open')) setSidebarOpen(false);
+    });
 </script>
 
 </body>

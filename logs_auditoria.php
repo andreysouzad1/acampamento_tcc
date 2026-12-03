@@ -494,6 +494,7 @@ $totalLogs = $logs ? (int) $logs->num_rows : 0;
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="dashboard-layout.css">
 </head>
 <body>
 
