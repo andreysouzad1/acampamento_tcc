@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/inscricao_schema.php';
 initialize_auth($conn);
 require_login($conn);
+ensure_inscricao_medicamento_column($conn);
 
 // Verifica se o ID foi passado na URL
 if (!isset($_GET['id']) || empty($_GET['id'])) {
@@ -15,57 +17,67 @@ $id = intval($_GET['id']);
 // Se o formulário foi submetido para atualizar os dados
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     verify_csrf();
-    $nome = $_POST['nome'] ?? '';
-    $cpf = $_POST['cpf'] ?? '';
-    $data_nascimento = $_POST['data_nascimento'] ?? '';
-    $genero = $_POST['genero'] ?? '';
-    $telefone = $_POST['telefone'] ?? '';
-    $email = $_POST['email'] ?? '';
-    
-    $cep = $_POST['cep'] ?? '';
-    $rua = $_POST['rua'] ?? '';
-    $numero = $_POST['numero'] ?? '';
-    $complemento = $_POST['complemento'] ?? '';
-    $bairro = $_POST['bairro'] ?? '';
-    $cidade = $_POST['cidade'] ?? '';
-    $estado = $_POST['estado'] ?? '';
+    $nome = is_string($_POST['nome'] ?? null) ? trim($_POST['nome']) : '';
+    $cpf = is_string($_POST['cpf'] ?? null) ? trim($_POST['cpf']) : '';
+    $data_nascimento = is_string($_POST['data_nascimento'] ?? null) ? $_POST['data_nascimento'] : '';
+    $genero = is_string($_POST['genero'] ?? null) ? $_POST['genero'] : '';
+    $telefone = is_string($_POST['telefone'] ?? null) ? trim($_POST['telefone']) : '';
+    $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+    $cep = is_string($_POST['cep'] ?? null) ? trim($_POST['cep']) : '';
+    $rua = is_string($_POST['rua'] ?? null) ? trim($_POST['rua']) : '';
+    $numero = is_string($_POST['numero'] ?? null) ? trim($_POST['numero']) : '';
+    $complemento = is_string($_POST['complemento'] ?? null) ? trim($_POST['complemento']) : '';
+    $bairro = is_string($_POST['bairro'] ?? null) ? trim($_POST['bairro']) : '';
+    $cidade = is_string($_POST['cidade'] ?? null) ? trim($_POST['cidade']) : '';
+    $estado = is_string($_POST['estado'] ?? null) ? strtoupper(trim($_POST['estado'])) : '';
+    $medicamento_controlado = is_string($_POST['medicamento_controlado'] ?? null) ? $_POST['medicamento_controlado'] : '';
+    $descricao_medicamento = is_string($_POST['descricao_medicamento'] ?? null) ? trim($_POST['descricao_medicamento']) : '';
+    $descricao_medicamento = $medicamento_controlado === 'Sim' && $descricao_medicamento !== '' ? $descricao_medicamento : null;
+    $restricao_alimentar = is_string($_POST['restricao_alimentar'] ?? null) ? $_POST['restricao_alimentar'] : '';
+    $descricao_alimentar = is_string($_POST['descricao_alimentar'] ?? null) ? trim($_POST['descricao_alimentar']) : '';
+    $descricao_alimentar = $restricao_alimentar === 'Sim' && $descricao_alimentar !== '' ? $descricao_alimentar : null;
+    $alergia = is_string($_POST['alergia'] ?? null) ? $_POST['alergia'] : '';
+    $descricao_alergia = is_string($_POST['descricao_alergia'] ?? null) ? trim($_POST['descricao_alergia']) : '';
+    $descricao_alergia = $alergia === 'Sim' && $descricao_alergia !== '' ? $descricao_alergia : null;
+    $tamanho_camiseta = is_string($_POST['tamanho_camiseta'] ?? null) ? $_POST['tamanho_camiseta'] : '';
+    $contato_emergencia = is_string($_POST['contato_emergencia'] ?? null) ? trim($_POST['contato_emergencia']) : '';
+    $nome_contato_emergencia = is_string($_POST['nome_contato_emergencia'] ?? null) ? trim($_POST['nome_contato_emergencia']) : '';
 
-    $medicamento_controlado = $_POST['medicamento_controlado'] ?? '';
-    $restricao_alimentar = $_POST['restricao_alimentar'] ?? '';
-    $descricao_alimentar = $_POST['descricao_alimentar'] ?? null;
-    $alergia = $_POST['alergia'] ?? '';
-    $descricao_alergia = $_POST['descricao_alergia'] ?? null;
-    $tamanho_camiseta = $_POST['tamanho_camiseta'] ?? '';
-
-    $contato_emergencia = $_POST['contato_emergencia'] ?? '';
-    $nome_contato_emergencia = $_POST['nome_contato_emergencia'] ?? '';
-
-    // Query de atualização no banco de dados
-    $sql_update = "UPDATE inscricoes SET 
-                    nome = '$nome', 
-                    cpf = '$cpf', 
-                    data_nascimento = '$data_nascimento', 
-                    genero = '$genero', 
-                    telefone = '$telefone', 
-                    email = '$email', 
-                    cep = '$cep', 
-                    rua = '$rua', 
-                    numero = '$numero', 
-                    complemento = '$complemento', 
-                    bairro = '$bairro', 
-                    cidade = '$cidade', 
-                    estado = '$estado', 
-                    medicamento_controlado = '$medicamento_controlado', 
-                    restricao_alimentar = '$restricao_alimentar', 
-                    descricao_alimentar = " . ($descricao_alimentar ? "'$descricao_alimentar'" : "NULL") . ", 
-                    alergia = '$alergia', 
-                    descricao_alergia = " . ($descricao_alergia ? "'$descricao_alergia'" : "NULL") . ", 
-                    tamanho_camiseta = '$tamanho_camiseta', 
-                    contato_emergencia = '$contato_emergencia', 
-                    nome_contato_emergencia = '$nome_contato_emergencia' 
-                  WHERE id = $id";
-
-    if ($conn->query($sql_update) === TRUE) {
+    $update = $conn->prepare(
+        'UPDATE inscricoes SET nome = ?, cpf = ?, data_nascimento = ?, genero = ?, telefone = ?, email = ?,
+         cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, estado = ?,
+         medicamento_controlado = ?, descricao_medicamento = ?, restricao_alimentar = ?, descricao_alimentar = ?,
+         alergia = ?, descricao_alergia = ?, tamanho_camiseta = ?, contato_emergencia = ?, nome_contato_emergencia = ?
+         WHERE id = ?'
+    );
+    $update->bind_param(
+        'ssssssssssssssssssssssi',
+        $nome,
+        $cpf,
+        $data_nascimento,
+        $genero,
+        $telefone,
+        $email,
+        $cep,
+        $rua,
+        $numero,
+        $complemento,
+        $bairro,
+        $cidade,
+        $estado,
+        $medicamento_controlado,
+        $descricao_medicamento,
+        $restricao_alimentar,
+        $descricao_alimentar,
+        $alergia,
+        $descricao_alergia,
+        $tamanho_camiseta,
+        $contato_emergencia,
+        $nome_contato_emergencia,
+        $id
+    );
+    if ($update->execute()) {
+        $update->close();
         audit_event(
             $conn,
             'administrativo',
@@ -78,7 +90,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         header("Location: dashboard.php");
         exit();
     } else {
-        $erro = "Erro ao atualizar: " . $conn->error;
+        $erro = 'Não foi possível atualizar a inscrição.';
+        $update->close();
     }
 }
 
@@ -92,6 +105,34 @@ if ($result->num_rows == 0) {
 }
 
 $inscrito = $result->fetch_assoc();
+$isSuperAdmin = (($_SESSION['usuario_perfil'] ?? '') === 'SuperAdmin');
+$nomeUsuario = (string) ($_SESSION['usuario_nome'] ?? 'Usuário');
+$perfilUsuario = (string) ($_SESSION['usuario_perfil'] ?? '');
+$otherSidebarItems = [
+    ['href' => 'formulario.php', 'icon' => '📝', 'label' => 'Nova Inscrição', 'visible' => true],
+    ['href' => 'dashboard.php', 'icon' => '📊', 'label' => 'Painel Geral', 'visible' => true],
+    ['href' => 'comunicacao.php', 'icon' => '💬', 'label' => 'Comunicação', 'visible' => true],
+    ['href' => 'buscar_mala.php', 'icon' => '🧳', 'label' => 'Malas', 'visible' => true],
+    ['href' => 'enfermagem.php', 'icon' => '🩺', 'label' => 'Enfermagem', 'visible' => user_can_access_page($conn, 'enfermagem')],
+    ['href' => 'cozinha.php', 'icon' => '🍽️', 'label' => 'Cozinha', 'visible' => user_can_access_page($conn, 'cozinha')],
+    ['href' => 'admin_usuarios.php', 'icon' => '👥', 'label' => 'Usuários', 'visible' => $isSuperAdmin],
+    ['href' => 'logs_auditoria.php', 'icon' => '🛡️', 'label' => 'Auditoria', 'visible' => $isSuperAdmin],
+    ['href' => 'backups.php', 'icon' => '💾', 'label' => 'Backups', 'visible' => $isSuperAdmin]
+];
+$otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
+usort($otherSidebarItems, static fn(array $a, array $b): int => strcoll($a['label'], $b['label']));
+$sidebarItems = array_merge(
+    [['href' => 'home.php', 'icon' => '🏠', 'label' => 'Início', 'active' => false]],
+    array_map(static fn(array $item): array => $item + ['active' => false], $otherSidebarItems)
+);
+$logoCandidates = ['assets/img/acampamento_img.png', 'acampamento_img.png'];
+$logoPath = $logoCandidates[0];
+foreach ($logoCandidates as $candidate) {
+    if (is_file(__DIR__ . DIRECTORY_SEPARATOR . $candidate)) {
+        $logoPath = $candidate;
+        break;
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -105,7 +146,7 @@ $inscrito = $result->fetch_assoc();
             font-family: Arial, sans-serif;
             background-color: #f4f4f9;
             margin: 0;
-            padding: 20px;
+            padding: 0;
         }
         .container {
             max-width: 1200px;
@@ -192,23 +233,49 @@ $inscrito = $result->fetch_assoc();
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 
-<div class="container">
-
-    <div class="top-nav">
-        <a href="dashboard.php">Voltar ao Painel</a>
-        <?php if (user_can_access_page($conn, 'enfermagem')): ?><a href="enfermagem.php">Enfermagem</a><?php endif; ?>
-        <?php if (user_can_access_page($conn, 'cozinha')): ?><a href="cozinha.php">Cozinha</a><?php endif; ?>
-    </div>
-
-    <h2>Editar Inscrição (ID: <?php echo $inscrito['id']; ?>)</h2>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegação lateral do sistema">
+        <div>
+            <div class="sidebar-top">
+                <div class="sidebar-logo-box"><img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt="Logotipo do acampamento"></div>
+                <div class="sidebar-brand-title">No Limite com Cristo</div>
+                <div class="sidebar-brand-sub">Plataforma interna</div>
+            </div>
+            <nav class="sidebar-nav">
+                <?php foreach ($sidebarItems as $item): ?>
+                    <a href="<?php echo htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8'); ?>" class="sidebar-link<?php echo $item['active'] ? ' active' : ''; ?>">
+                        <span class="nav-icon" aria-hidden="true"><?php echo htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span><?php echo htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-badge">
+                <div class="user-badge-name"><?php echo htmlspecialchars($nomeUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="user-badge-role"><?php echo htmlspecialchars($perfilUsuario, ENT_QUOTES, 'UTF-8'); ?></div>
+            </div>
+            <a href="logout.php" class="logout-link"><span aria-hidden="true">↪</span> Sair</a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="container">
+            <div class="mobile-topbar">
+                <div class="mobile-brand"><img src="<?php echo htmlspecialchars($logoPath, ENT_QUOTES, 'UTF-8'); ?>" alt=""><span>No Limite com Cristo</span></div>
+                <button type="button" class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+            </div>
+            <header class="page-header">
+                <h1>Editar inscrição (ID: <?php echo (int) $inscrito['id']; ?>)</h1>
+                <p>Atualize os dados do campista</p>
+            </header>
     
     <?php if (isset($erro)): ?>
-        <div style="background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 4px; margin-bottom: 20px; text-align: center;">
-            <?php echo $erro; ?>
-        </div>
+        <div class="alert-error" role="alert"><?php echo htmlspecialchars($erro, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
     <?php endif; ?>
 
     <form action="editar.php?id=<?php echo $inscrito['id']; ?>" method="POST">
@@ -292,8 +359,12 @@ $inscrito = $result->fetch_assoc();
         <div class="form-group">
             <label>Faz uso de medicamento controlado?</label>
             <div class="radio-group">
-                <label><input type="radio" name="medicamento_controlado" value="Sim" <?php echo ($inscrito['medicamento_controlado'] == 'Sim') ? 'checked' : ''; ?> required> Sim</label>
+                <label><input type="radio" name="medicamento_controlado" value="Sim" onclick="toggleCampo('medicamento', true)" <?php echo ($inscrito['medicamento_controlado'] == 'Sim') ? 'checked' : ''; ?> required> Sim</label>
                 <label><input type="radio" name="medicamento_controlado" value="Não" <?php echo ($inscrito['medicamento_controlado'] == 'Não') ? 'checked' : ''; ?>> Não</label>
+            </div>
+            <div id="grupo_descricao_medicamento" class="conditional-field" style="display: <?php echo ($inscrito['medicamento_controlado'] == 'Sim') ? 'block' : 'none'; ?>;">
+                <label for="descricao_medicamento">Qual medicamento e dosagem?</label>
+                <input type="text" id="descricao_medicamento" name="descricao_medicamento" maxlength="500" value="<?php echo htmlspecialchars($inscrito['descricao_medicamento'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($inscrito['medicamento_controlado'] == 'Sim') ? 'required' : 'disabled'; ?>>
             </div>
         </div>
 
@@ -347,22 +418,49 @@ $inscrito = $result->fetch_assoc();
         <button type="submit">Salvar Alterações</button>
 
     </form>
+            <footer class="system-footer">Acampamento "No Limite com Cristo" • Plataforma interna de gestão</footer>
+        </div>
+    </main>
 </div>
 
 <script>
     function toggleCampo(tipo, mostrar) {
-        let grupo = document.getElementById('grupo_descricao_' + (tipo === 'restricao' ? 'alimentar' : 'alergia'));
-        let input = document.getElementById(tipo === 'restricao' ? 'descricao_alimentar' : 'descricao_alergia');
-
-        if (mostrar) {
-            grupo.style.display = 'block';
-            input.required = true;
-        } else {
-            grupo.style.display = 'none';
-            input.required = false;
-            input.value = '';
-        }
+        const campos = {
+            medicamento: ['grupo_descricao_medicamento', 'descricao_medicamento'],
+            restricao: ['grupo_descricao_alimentar', 'descricao_alimentar'],
+            alergia: ['grupo_descricao_alergia', 'descricao_alergia']
+        };
+        const [grupoId, inputId] = campos[tipo];
+        const grupo = document.getElementById(grupoId);
+        const input = document.getElementById(inputId);
+        grupo.style.display = mostrar ? 'block' : 'none';
+        input.required = mostrar;
+        input.disabled = !mostrar;
+        if (!mostrar) input.value = '';
     }
+    document.addEventListener('DOMContentLoaded', () => {
+        [
+            ['medicamento_controlado', 'medicamento'],
+            ['restricao_alimentar', 'restricao'],
+            ['alergia', 'alergia']
+        ].forEach(([name, tipo]) => {
+            const selected = document.querySelector(`input[name="${name}"]:checked`);
+            toggleCampo(tipo, selected ? selected.value === 'Sim' : false);
+        });
+    });
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const menuToggle = document.getElementById('menuToggle');
+    function setSidebarOpen(open) {
+        sidebar.classList.toggle('open', open);
+        backdrop.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', String(open));
+    }
+    menuToggle.addEventListener('click', () => setSidebarOpen(!sidebar.classList.contains('open')));
+    backdrop.addEventListener('click', () => setSidebarOpen(false));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && sidebar.classList.contains('open')) setSidebarOpen(false);
+    });
 </script>
 
 </body>

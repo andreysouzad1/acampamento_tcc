@@ -9,7 +9,13 @@
 - As telas `enfermagem.php` e `cozinha.php` filtram as inscrições pelas informações de saúde/alimentação registradas. O acesso a esses módulos é concedido separadamente pelo SuperAdmin e não vem marcado por padrão ao criar usuários. O botão de sincronização consulta o MySQL novamente e baixa um PDF local, sem serviço externo; exportações são registradas na auditoria sem dados pessoais no detalhe.
 - A redefinição em `redefinir_senha.php` usa tokens aleatórios de uso único, armazenados como hash e válidos por 30 minutos. Configure `APP_URL` (URL HTTPS pública da aplicação) e `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` e `SMTP_FROM` para habilitar o envio das instruções por e-mail.
 - Sessões expiram após 30 minutos de inatividade; formulários com alterações usam token CSRF. A auditoria é append-only, com triggers no banco que recusam atualização e exclusão.
-- Para abrir a plataforma, configure o banco definido em `conexao.php` e acesse `login.php`. Use HTTPS em implantação real, restrinja os privilégios do usuário do banco e defina processo institucional de retenção, acesso e atendimento aos direitos dos titulares; estes controles técnicos, por si só, não constituem certificação de conformidade jurídica com a LGPD.
+- Para abrir a plataforma, configure `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD` e `MYSQLDATABASE` no ambiente do PHP e acesse `login.php`. Não mantenha senhas do banco no código-fonte. Use HTTPS em implantação real, restrinja os privilégios do usuário do banco e defina processo institucional de retenção, acesso e atendimento aos direitos dos titulares; estes controles técnicos, por si só, não constituem certificação de conformidade jurídica com a LGPD.
+
+### Inscrições e pagamento
+
+- `formulario.php` consulta o ViaCEP com tempo limite e mantém os campos de endereço editáveis se o serviço falhar. Na gravação, `processa.php` salva a inscrição e a auditoria em uma transação e redireciona imediatamente para a confirmação; a cobrança Pix é preparada depois, em `processa_pagamento.php`.
+- A integração de pagamento usa o ambiente sandbox do Asaas e requer `ASAAS_API_KEY` no ambiente do PHP. O envio opcional do e-mail com os dados do Pix requer `SMTP_USER` e `SMTP_PASS`; sem essas variáveis, a inscrição e a cobrança continuam disponíveis na confirmação, sem envio de e-mail.
+- A coluna `descricao_medicamento` é adicionada de forma idempotente quando o formulário ou a edição de inscrição é acessado, inclusive após restauração de um backup antigo.
 
 ### Especificação da tela de login
 

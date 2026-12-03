@@ -519,6 +519,7 @@ $quickModules = array_values(array_filter($quickModules, static fn(array $mod): 
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 

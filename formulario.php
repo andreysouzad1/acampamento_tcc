@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/inscricao_schema.php';
 initialize_auth($conn);
 require_login($conn);
+ensure_inscricao_medicamento_column($conn);
 
 $logoCandidates = [
     'assets/img/acampamento_img.png',
@@ -601,6 +603,7 @@ $sidebarItems = array_merge([
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 
@@ -659,7 +662,7 @@ $sidebarItems = array_merge([
                 <div class="header-counter">Nova inscrição</div>
             </div>
 
-            <form id="formInscricao" action="processa.php" method="POST" autocomplete="off" onsubmit="return confirmarEnvio()">
+            <form id="formInscricao" action="processa.php" method="POST" autocomplete="on">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
 
                 <section class="section-card">
@@ -667,17 +670,18 @@ $sidebarItems = array_merge([
 
                     <div class="form-group">
                         <label for="nome">Nome Completo *</label>
-                        <input type="text" id="nome" name="nome" autocomplete="off" placeholder="Insira o nome completo" required>
+                        <input type="text" id="nome" name="nome" autocomplete="name" placeholder="Insira o nome completo" required>
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label for="cpf">CPF *</label>
-                            <input type="text" id="cpf" name="cpf" maxlength="14" autocomplete="off" oninput="mascaraCPF(this)" required placeholder="000.000.000-00">
+                            <input type="text" id="cpf" name="cpf" maxlength="14" inputmode="numeric" autocomplete="off" oninput="mascaraCPF(this); validarCPF(this)" required placeholder="000.000.000-00" aria-describedby="cpf-status">
+                            <small id="cpf-status" class="field-status" role="status" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label for="data_nascimento">Data de Nascimento *</label>
-                            <input type="date" id="data_nascimento" name="data_nascimento" autocomplete="off" required>
+                            <input type="date" id="data_nascimento" name="data_nascimento" autocomplete="bday" required>
                         </div>
                     </div>
 
@@ -691,13 +695,13 @@ $sidebarItems = array_merge([
                         </div>
                         <div class="form-group">
                             <label for="telefone">Telefone *</label>
-                            <input type="text" id="telefone" name="telefone" maxlength="15" autocomplete="off" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000" required>
+                            <input type="tel" id="telefone" name="telefone" maxlength="15" inputmode="tel" autocomplete="tel" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000" required>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label for="email">E-mail *</label>
-                        <input type="email" id="email" name="email" autocomplete="off" placeholder="email@exemplo.com" required>
+                        <input type="email" id="email" name="email" autocomplete="email" placeholder="email@exemplo.com" required>
                     </div>
                 </section>
 
@@ -707,39 +711,40 @@ $sidebarItems = array_merge([
                     <div class="endereco-grid-principal">
                         <div class="form-group">
                             <label for="cep">CEP *</label>
-                            <input type="text" id="cep" name="cep" maxlength="9" autocomplete="off" oninput="mascaraCEP(this)" onblur="pesquisarCEP(this.value)" placeholder="00000-000" required>
+                            <input type="text" id="cep" name="cep" maxlength="9" inputmode="numeric" autocomplete="postal-code" oninput="mascaraCEP(this)" placeholder="00000-000" required aria-describedby="cep-status">
                         </div>
                         <div class="form-group">
                             <label for="rua">Rua / Logradouro *</label>
-                            <input type="text" id="rua" name="rua" autocomplete="off" placeholder="Preenchimento automático" required readonly>
+                            <input type="text" id="rua" name="rua" autocomplete="address-line1" placeholder="Preenchimento automático ou informe manualmente" required>
                         </div>
                         <div class="form-group">
                             <label for="numero">Número *</label>
-                            <input type="text" id="numero" name="numero" autocomplete="off" placeholder="Ex: 123" required>
+                            <input type="text" id="numero" name="numero" autocomplete="address-line2" placeholder="Ex: 123" required>
                         </div>
                     </div>
 
                     <div class="endereco-grid-secundario">
                         <div class="form-group">
                             <label for="complemento">Complemento</label>
-                            <input type="text" id="complemento" name="complemento" autocomplete="off" placeholder="Apt, Bloco, Casa">
+                            <input type="text" id="complemento" name="complemento" autocomplete="address-line2" placeholder="Apt, Bloco, Casa">
                         </div>
                         <div class="form-group">
                             <label for="bairro">Bairro *</label>
-                            <input type="text" id="bairro" name="bairro" autocomplete="off" placeholder="Preenchimento automático" required readonly>
+                            <input type="text" id="bairro" name="bairro" autocomplete="address-level3" placeholder="Preenchimento automático ou informe manualmente" required>
                         </div>
                     </div>
 
                     <div class="endereco-grid-localidade">
                         <div class="form-group">
                             <label for="cidade">Cidade *</label>
-                            <input type="text" id="cidade" name="cidade" autocomplete="off" placeholder="Preenchimento automático" required readonly>
+                            <input type="text" id="cidade" name="cidade" autocomplete="address-level2" placeholder="Preenchimento automático ou informe manualmente" required>
                         </div>
                         <div class="form-group">
                             <label for="estado">Estado (UF) *</label>
-                            <input type="text" id="estado" name="estado" autocomplete="off" placeholder="UF" required readonly>
+                            <input type="text" id="estado" name="estado" maxlength="2" autocomplete="address-level1" placeholder="UF" required>
                         </div>
                     </div>
+                    <p id="cep-status" class="field-status" role="status" aria-live="polite"></p>
                 </section>
 
                 <section class="section-card">
@@ -748,8 +753,12 @@ $sidebarItems = array_merge([
                     <div class="form-group">
                         <label>Faz uso de medicamento controlado?</label>
                         <div class="radio-group">
-                            <label><input type="radio" name="medicamento_controlado" value="Sim" required> Sim</label>
-                            <label><input type="radio" name="medicamento_controlado" value="Não"> Não</label>
+                            <label><input type="radio" name="medicamento_controlado" value="Sim" onclick="toggleCampo('medicamento', true)" required> Sim</label>
+                            <label><input type="radio" name="medicamento_controlado" value="Não" onclick="toggleCampo('medicamento', false)"> Não</label>
+                        </div>
+                        <div id="grupo_descricao_medicamento" class="conditional-field" hidden>
+                            <label for="descricao_medicamento" style="margin-top: 8px;">Qual medicamento e dosagem?</label>
+                            <input type="text" id="descricao_medicamento" name="descricao_medicamento" maxlength="500" autocomplete="off" placeholder="Informe o medicamento e a dosagem">
                         </div>
                     </div>
 
@@ -761,7 +770,7 @@ $sidebarItems = array_merge([
                         </div>
                         <div id="grupo_descricao_alimentar" class="conditional-field" style="display: none;">
                             <label for="descricao_alimentar" style="margin-top: 8px;">Qual restrição alimentar?</label>
-                            <input type="text" id="descricao_alimentar" name="descricao_alimentar" autocomplete="off" placeholder="Ex: Intolerância a lactose, vegetariano...">
+                            <input type="text" id="descricao_alimentar" name="descricao_alimentar" maxlength="500" autocomplete="off" placeholder="Ex: Intolerância a lactose, vegetariano...">
                         </div>
                     </div>
 
@@ -773,7 +782,7 @@ $sidebarItems = array_merge([
                         </div>
                         <div id="grupo_descricao_alergia" class="conditional-field" style="display: none;">
                             <label for="descricao_alergia" style="margin-top: 8px;">Qual alergia?</label>
-                            <input type="text" id="descricao_alergia" name="descricao_alergia" autocomplete="off" placeholder="Ex: Alergia a dipirona, camarão...">
+                            <input type="text" id="descricao_alergia" name="descricao_alergia" maxlength="500" autocomplete="off" placeholder="Ex: Alergia a dipirona, camarão...">
                         </div>
                     </div>
 
@@ -818,16 +827,17 @@ $sidebarItems = array_merge([
                     <div class="form-row">
                         <div class="form-group">
                             <label for="nome_contato_emergencia">Nome do Contato de Emergência *</label>
-                            <input type="text" id="nome_contato_emergencia" name="nome_contato_emergencia" autocomplete="off" placeholder="Insira o nome do contato" required>
+                            <input type="text" id="nome_contato_emergencia" name="nome_contato_emergencia" autocomplete="name" placeholder="Insira o nome do contato" required>
                         </div>
                         <div class="form-group">
                             <label for="contato_emergencia">Telefone de Emergência *</label>
-                            <input type="text" id="contato_emergencia" name="contato_emergencia" maxlength="15" autocomplete="off" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000" required>
+                            <input type="tel" id="contato_emergencia" name="contato_emergencia" maxlength="15" inputmode="tel" autocomplete="tel" oninput="mascaraTelefone(this)" placeholder="(00) 00000-0000" required>
                         </div>
                     </div>
                 </section>
 
                 <button type="submit" class="btn-silver">Finalizar Inscrição</button>
+                <p id="form-status" class="field-status" role="status" aria-live="polite"></p>
             </form>
 
             <footer class="system-footer">
@@ -898,47 +908,75 @@ $sidebarItems = array_merge([
         input.value = valor;
     }
 
-    function pesquisarCEP(valor) {
-        let cep = valor.replace(/\D/g, '');
-        if (cep.length === 8) {
-            let url = `https://viacep.com.br/ws/${cep}/json/`;
-            fetch(url)
-                .then(response => response.json())
-                .then(data => {
-                    if (!data.erro) {
-                        document.getElementById('rua').value = data.logradouro;
-                        document.getElementById('bairro').value = data.bairro;
-                        document.getElementById('cidade').value = data.localidade;
-                        document.getElementById('estado').value = data.uf;
-                        document.getElementById('numero').focus();
-                    } else {
-                        alert("CEP não encontrado.");
-                        limparCamposEndereco();
-                    }
-                })
-                .catch(error => console.error("Erro ao buscar CEP:", error));
+    const camposEndereco = ['rua', 'bairro', 'cidade', 'estado'].map(id => document.getElementById(id));
+    const cepStatus = document.getElementById('cep-status');
+    const cepInput = document.getElementById('cep');
+    let cepTimer;
+    let cepController;
+
+    async function pesquisarCEP(valor) {
+        const cep = valor.replace(/\D/g, '');
+        if (cep.length !== 8) return;
+
+        if (cepController) cepController.abort();
+        cepController = new AbortController();
+        const controller = cepController;
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        const valoresAntesDaConsulta = camposEndereco.map(campo => campo.value);
+        cepStatus.textContent = 'Consultando CEP...';
+        try {
+            const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: controller.signal });
+            if (!response.ok) throw new Error('Falha na consulta de endereço.');
+            const data = await response.json();
+            if (controller !== cepController || cepInput.value.replace(/\D/g, '') !== cep) return;
+            if (data.erro) throw new Error('CEP não encontrado.');
+
+            const valoresEncontrados = [data.logradouro || '', data.bairro || '', data.localidade || '', data.uf || ''];
+            camposEndereco.forEach((campo, index) => {
+                if (campo.value === valoresAntesDaConsulta[index]) {
+                    campo.value = valoresEncontrados[index];
+                }
+            });
+            const precisaCompletar = camposEndereco.some(campo => campo.value === '');
+            definirEnderecoManual(precisaCompletar);
+            cepStatus.textContent = precisaCompletar
+                ? 'Endereço parcial; complete os campos destacados manualmente.'
+                : 'Endereço preenchido. Confira os dados e informe o número.';
+        } catch (error) {
+            if (controller !== cepController || cepInput.value.replace(/\D/g, '') !== cep) return;
+            cepStatus.textContent = error.name === 'AbortError'
+                ? 'A consulta demorou. Preencha o endereço manualmente.'
+                : 'Não foi possível localizar o CEP. Preencha o endereço manualmente.';
+        } finally {
+            clearTimeout(timeout);
         }
     }
 
-    function limparCamposEndereco() {
-        document.getElementById('rua').value = '';
-        document.getElementById('bairro').value = '';
-        document.getElementById('cidade').value = '';
-        document.getElementById('estado').value = '';
-    }
+    cepInput.addEventListener('input', () => {
+        clearTimeout(cepTimer);
+        if (cepController) cepController.abort();
+        const digits = cepInput.value.replace(/\D/g, '');
+        if (digits.length === 8) {
+            cepTimer = setTimeout(() => pesquisarCEP(cepInput.value), 300);
+        } else {
+            cepStatus.textContent = '';
+        }
+    });
 
     function toggleCampo(tipo, mostrar) {
-        let grupo = document.getElementById('grupo_descricao_' + (tipo === 'restricao' ? 'alimentar' : 'alergia'));
-        let input = document.getElementById(tipo === 'restricao' ? 'descricao_alimentar' : 'descricao_alergia');
-
-        if (mostrar) {
-            grupo.style.display = 'block';
-            input.required = true;
-        } else {
-            grupo.style.display = 'none';
-            input.required = false;
-            input.value = '';
-        }
+        const campos = {
+            medicamento: ['grupo_descricao_medicamento', 'descricao_medicamento'],
+            restricao: ['grupo_descricao_alimentar', 'descricao_alimentar'],
+            alergia: ['grupo_descricao_alergia', 'descricao_alergia']
+        };
+        const [grupoId, inputId] = campos[tipo];
+        const grupo = document.getElementById(grupoId);
+        const input = document.getElementById(inputId);
+        grupo.hidden = !mostrar;
+        grupo.style.display = mostrar ? 'block' : 'none';
+        input.required = mostrar;
+        input.disabled = !mostrar;
+        if (!mostrar) input.value = '';
     }
 
     function selecionarTamanho(checkboxAtual) {
@@ -963,20 +1001,62 @@ $sidebarItems = array_merge([
         checkboxes.forEach(cb => cb.required = true);
     });
 
-    function confirmarEnvio() {
-        return confirm("Deseja realmente finalizar e enviar a sua inscrição?");
+    function validarCPF(input) {
+        const cpf = input.value.replace(/\D/g, '');
+        const status = document.getElementById('cpf-status');
+        if (cpf.length < 11) {
+            input.setCustomValidity('');
+            status.textContent = '';
+            return;
+        }
+        let valid = !/^(\d)\1{10}$/.test(cpf);
+        for (let position = 9; valid && position < 11; position++) {
+            let sum = 0;
+            for (let index = 0; index < position; index++) {
+                sum += Number(cpf[index]) * (position + 1 - index);
+            }
+            const digit = (sum * 10 % 11) % 10;
+            valid = Number(cpf[position]) === digit;
+        }
+        input.setCustomValidity(valid ? '' : 'Informe um CPF válido.');
+        status.textContent = valid ? '' : 'CPF inválido. Confira os dígitos informados.';
     }
 
     let formModificado = false;
     let enviadoComSucesso = false;
+    let envioEmAndamento = false;
 
     const formulario = document.getElementById('formInscricao');
+    const botaoEnvio = formulario.querySelector('button[type="submit"]');
+    const formStatus = document.getElementById('form-status');
+    document.querySelectorAll('input[name="medicamento_controlado"], input[name="restricao_alimentar"], input[name="alergia"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const tipo = radio.name === 'medicamento_controlado' ? 'medicamento'
+                : (radio.name === 'restricao_alimentar' ? 'restricao' : 'alergia');
+            toggleCampo(tipo, radio.value === 'Sim');
+        });
+    });
+    ['medicamento', 'restricao', 'alergia'].forEach(tipo => {
+        const name = tipo === 'medicamento' ? 'medicamento_controlado'
+            : (tipo === 'restricao' ? 'restricao_alimentar' : 'alergia');
+        const selected = formulario.querySelector(`input[name="${name}"]:checked`);
+        toggleCampo(tipo, selected ? selected.value === 'Sim' : false);
+    });
     formulario.addEventListener('input', () => {
         formModificado = true;
     });
 
-    formulario.addEventListener('submit', () => {
+    formulario.addEventListener('submit', event => {
+        if (envioEmAndamento) {
+            event.preventDefault();
+            return;
+        }
+        if (!formulario.checkValidity()) return;
+        envioEmAndamento = true;
         enviadoComSucesso = true;
+        botaoEnvio.disabled = true;
+        botaoEnvio.textContent = 'Enviando inscrição...';
+        formStatus.textContent = 'Registrando os dados. Aguarde a confirmação.';
     });
 
     window.addEventListener('beforeunload', (evento) => {

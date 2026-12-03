@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/conexao.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/inscricao_schema.php';
 initialize_auth($conn);
 require_login($conn);
+ensure_inscricao_medicamento_column($conn);
 
 function h(?string $value): string
 {
@@ -406,6 +408,9 @@ if (isset($_GET['exportar']) && $_GET['exportar'] === 'pdf') {
                 <?php foreach ($rowsPdf as $r): ?>
                     <?php
                         $medR = (($r['medicamento_controlado'] ?? '') !== '') ? (string) $r['medicamento_controlado'] : 'Não';
+                        if ($medR === 'Sim' && trim((string) ($r['descricao_medicamento'] ?? '')) !== '') {
+                            $medR .= ': ' . (string) $r['descricao_medicamento'];
+                        }
                         $restR = (($r['restricao_alimentar'] ?? '') === 'Sim')
                             ? 'Sim: ' . (string) ($r['descricao_alimentar'] ?? '')
                             : 'Não';
@@ -1303,6 +1308,7 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
         }
     </style>
     <link rel="stylesheet" href="navigation.css">
+    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 
@@ -1491,7 +1497,10 @@ $buscaInicial = t((string) ($_GET['q'] ?? ''));
                                 <?php
                                     $idInscricao = (int) ($row['id'] ?? 0);
                                     $cpfMascarado = mascarar_cpf((string) ($row['cpf'] ?? ''));
-                                    $medVal = (($row['medicamento_controlado'] ?? '') !== '') ? $row['medicamento_controlado'] : 'Não';
+                                    $medVal = (($row['medicamento_controlado'] ?? '') !== '') ? (string) $row['medicamento_controlado'] : 'Não';
+                                    if ($medVal === 'Sim' && trim((string) ($row['descricao_medicamento'] ?? '')) !== '') {
+                                        $medVal .= ': ' . (string) $row['descricao_medicamento'];
+                                    }
                                 ?>
                                 <tr>
                                     <td class="col-nowrap"><?php echo $idInscricao; ?></td>

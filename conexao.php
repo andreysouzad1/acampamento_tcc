@@ -4,7 +4,7 @@ date_default_timezone_set('America/Sao_Paulo');
 $host    = getenv('MYSQLHOST')     ?: ($_ENV['MYSQLHOST']     ?? 'mysql.railway.internal');
 $porta   = (int) (getenv('MYSQLPORT') ?: ($_ENV['MYSQLPORT']   ?? 3306));
 $usuario = getenv('MYSQLUSER')     ?: ($_ENV['MYSQLUSER']     ?? 'root');
-$senha   = getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? 'FOPgwjMKOtdNidpUGmoHxfXikwstxDwG');
+$senha   = getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? '');
 $banco   = getenv('MYSQLDATABASE') ?: ($_ENV['MYSQLDATABASE'] ?? 'railway');
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);

@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         input { width: 100%; height: 44px; padding: 0 11px; border: 1px solid #ccd5e0; border-radius: 7px; font: inherit; } button { width: 100%; height: 44px; margin-top: 20px; border: 0; border-radius: 7px; background: #142a48; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
         .error { padding: 10px; border-radius: 7px; background: #fff2f1; color: #8d2929; }
     </style>
+    <link rel="stylesheet" href="site-theme.css">
 </head>
 <body>
 <main>
