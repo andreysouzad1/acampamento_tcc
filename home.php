@@ -71,6 +71,12 @@ $otherSidebarItems = [
         'label' => 'Auditoria',
         'visible' => $isSuperAdmin,
     ],
+    [
+        'href' => 'backups.php',
+        'icon' => '💾',
+        'label' => 'Backups',
+        'visible' => $isSuperAdmin,
+    ],
 ];
 
 $otherSidebarItems = array_values(array_filter($otherSidebarItems, static fn(array $item): bool => $item['visible']));
@@ -127,6 +133,13 @@ $quickModules = [
         'title' => 'Cozinha',
         'desc' => 'Consulte as restrições alimentares informadas pelos inscritos.',
         'visible' => $podeCozinha,
+    ],
+    [
+        'href' => 'backups.php',
+        'icon' => '💾',
+        'title' => 'Backups',
+        'desc' => 'Geração, download e restauração de cópias SQL do banco de dados.',
+        'visible' => $isSuperAdmin,
     ],
 ];
 $quickModules = array_values(array_filter($quickModules, static fn(array $mod): bool => $mod['visible']));
