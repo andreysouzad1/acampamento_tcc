@@ -55,16 +55,25 @@ function backup_option_value(string $value): string
 
 function backup_mysql_option_file(string $directory): string
 {
+    $host = trim((string) (getenv('MYSQLHOST') ?: ($_ENV['MYSQLHOST'] ?? '')));
+    $user = trim((string) (getenv('MYSQLUSER') ?: ($_ENV['MYSQLUSER'] ?? '')));
+    $pass = (string) (getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? ''));
+    $port = (int) (getenv('MYSQLPORT') ?: ($_ENV['MYSQLPORT'] ?? 3306));
+
+    if ($host === '' || $user === '') {
+        throw new RuntimeException('Variáveis de conexão MySQL não configuradas para o cliente CLI.');
+    }
+
     $path = tempnam($directory, '.mysql-client-');
     if ($path === false) {
         throw new RuntimeException('Não foi possível preparar a conexão segura com o cliente MySQL.');
     }
 
     $contents = "[client]\n"
-        . 'host=' . backup_option_value((string) (getenv('MYSQLHOST') ?: ($_ENV['MYSQLHOST'] ?? 'mysql.railway.internal'))) . "\n"
-        . 'user=' . backup_option_value((string) (getenv('MYSQLUSER') ?: ($_ENV['MYSQLUSER'] ?? 'root'))) . "\n"
-        . 'password=' . backup_option_value((string) (getenv('MYSQLPASSWORD') ?: ($_ENV['MYSQLPASSWORD'] ?? 'FOPgwjMKOtdNidpUGmoHxfXikwstxDwG'))) . "\n"
-        . 'port=' . (int) (getenv('MYSQLPORT') ?: ($_ENV['MYSQLPORT'] ?? 3306)) . "\n";
+        . 'host=' . backup_option_value($host) . "\n"
+        . 'user=' . backup_option_value($user) . "\n"
+        . 'password=' . backup_option_value($pass) . "\n"
+        . 'port=' . $port . "\n";
 
     if (file_put_contents($path, $contents, LOCK_EX) === false) {
         backup_remove_file($path);
@@ -571,63 +580,245 @@ $sidebarItems = array_merge(
     <title>Backups - Acampamento "No Limite com Cristo"</title>
     <link rel="stylesheet" href="navigation.css">
     <style>
-        :root { color-scheme: dark; --bg-page: #050608; --bg-sidebar: #090b0f; --bg-card: #101318; --line: #272d36; --muted: #9ca3af; --text: #f3f4f6; --accent: #60a5fa; }
-        * { box-sizing: border-box; }
-        body { margin: 0; background: var(--bg-page); color: var(--text); font-family: Arial, sans-serif; }
+        :root {
+            color-scheme: dark;
+            --bg-page: #050608;
+            --bg-sidebar: #090b0f;
+            --bg-card: #0c0e12;
+            --bg-card-hover: #12151d;
+            --bg-elevated: #141820;
+            --bg-input: #07080b;
+            --border-subtle: #1e222b;
+            --border-strong: #2d3444;
+            --border-input: #272c38;
+            --accent-red: #c81414;
+            --accent-red-soft: rgba(200, 20, 20, 0.16);
+            --silver-highlight: #e2e8f0;
+            --silver-btn: #cbd5e1;
+            --silver-btn-hover: #f1f5f9;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #8b93a1;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: var(--bg-page); color: var(--text-secondary); }
         .app-shell { display: flex; min-height: 100vh; }
-        .sidebar { width: 250px; flex: 0 0 250px; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 14px; background: var(--bg-sidebar); border-right: 1px solid var(--line); }
-        .sidebar-top { text-align: center; padding: 10px 8px 24px; }
-        .sidebar-logo-box img { width: 64px; height: 64px; object-fit: contain; }
-        .sidebar-brand-title { font-weight: 700; margin-top: 8px; }
-        .sidebar-brand-sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
-        .sidebar-nav { display: grid; gap: 5px; }
-        .sidebar-link { display: flex; gap: 11px; align-items: center; padding: 10px 12px; border-radius: 6px; color: #cbd5e1; text-decoration: none; font-size: 14px; }
-        .sidebar-link:hover, .sidebar-link.active { background: #1b2430; color: #fff; }
-        .nav-icon { width: 20px; text-align: center; }
-        .sidebar-footer { border-top: 1px solid var(--line); padding: 15px 7px 0; }
-        .user-badge-name { font-weight: 600; }
-        .user-badge-role { color: var(--muted); font-size: 12px; margin-top: 4px; }
-        .logout-link { display: block; color: #fca5a5; text-decoration: none; margin-top: 14px; }
-        .main-content { flex: 1; min-width: 0; padding: 30px clamp(18px, 4vw, 56px); }
-        .container { max-width: 1100px; margin: 0 auto; }
+
+        .sidebar {
+            width: 230px;
+            flex-shrink: 0;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 40;
+            transition: transform 0.2s ease;
+        }
+        .sidebar-top {
+            padding: 16px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+        }
+        .sidebar-logo-box {
+            width: 100%;
+            max-width: 140px;
+            padding: 6px;
+            border-radius: 8px;
+            background: #000000;
+            border: 1px solid var(--border-subtle);
+        }
+        .sidebar-logo-box img { display: block; width: 100%; max-height: 86px; object-fit: contain; }
+        .sidebar-brand-title { color: var(--text-primary); font-size: 13px; font-weight: 700; line-height: 1.3; }
+        .sidebar-brand-sub { color: var(--text-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+        .sidebar-nav { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .sidebar-link:hover { background: var(--bg-elevated); color: var(--text-primary); }
+        .sidebar-link.active {
+            background: var(--accent-red-soft);
+            color: var(--text-primary);
+            border-color: rgba(200, 20, 20, 0.45);
+            font-weight: 600;
+        }
+        .nav-icon { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+        .sidebar-footer { padding: 12px 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
+        .user-badge { padding: 9px 11px; border-radius: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); }
+        .user-badge-name { color: var(--text-primary); font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-badge-role { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+        .logout-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            background: rgba(153, 27, 27, 0.22);
+            border: 1px solid rgba(223, 25, 25, 0.4);
+            color: #fecaca;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .logout-link:hover { background: rgba(185, 28, 28, 0.36); color: #ffffff; }
+
+        .main-content { flex: 1; min-width: 0; padding: 22px 20px; }
+        .container { width: 100%; max-width: 1280px; margin: 0 auto; }
         .mobile-topbar { display: none; }
-        h1 { margin: 0 0 7px; font-size: clamp(24px, 3vw, 32px); }
-        .subtitle { margin: 0; color: var(--muted); }
-        .page-header { margin-bottom: 25px; }
-        .card { background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; margin-bottom: 18px; }
-        .card h2 { font-size: 18px; margin: 0 0 10px; }
-        .card p, .help { color: var(--muted); line-height: 1.55; }
+        .sidebar-backdrop { display: none; }
+
+        .page-header {
+            position: relative;
+            background: linear-gradient(180deg, #10141c 0%, #090b0f 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            overflow: hidden;
+        }
+        .page-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-red), var(--silver-highlight), var(--accent-red), transparent);
+        }
+        .page-header h1 { font-size: 21px; color: var(--text-primary); margin: 0 0 6px 0; font-weight: 700; }
+        .subtitle { margin: 0; font-size: 13px; color: var(--text-muted); }
+        .header-counter {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+        .card h2 { font-size: 15px; color: var(--text-primary); margin: 0 0 10px; font-weight: 700; }
+        .card p { color: var(--text-muted); font-size: 13px; line-height: 1.55; margin: 0 0 14px; }
         .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-        button, .button { border: 0; border-radius: 6px; padding: 10px 15px; font-weight: 700; cursor: pointer; text-decoration: none; }
-        .button-primary { background: #2563eb; color: white; }
-        .button-secondary { background: #283241; color: #e5e7eb; }
-        .button-danger { background: #991b1b; color: white; }
-        select, input[type="text"] { width: 100%; max-width: 520px; padding: 10px 12px; border: 1px solid #374151; border-radius: 6px; background: #090b0f; color: var(--text); }
-        label { display: block; margin: 15px 0 7px; font-weight: 600; }
-        .alert { padding: 12px 15px; border-radius: 7px; margin-bottom: 18px; }
-        .alert-success { background: #052e1a; border: 1px solid #166534; color: #bbf7d0; }
-        .alert-error { background: #3b1111; border: 1px solid #991b1b; color: #fecaca; }
+
+        button {
+            border-radius: 6px;
+            padding: 8px 14px;
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        }
+        .button-primary {
+            background: linear-gradient(180deg, var(--silver-btn-hover) 0%, var(--silver-btn) 100%);
+            border: 1px solid #e2e8f0;
+            color: #090b0f;
+        }
+        .button-primary:hover { background: #ffffff; }
+        .button-secondary {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+        }
+        .button-secondary:hover { background: var(--bg-card-hover); border-color: var(--silver-highlight); }
+        .button-danger {
+            background: rgba(153, 27, 27, 0.24);
+            border: 1px solid rgba(223, 25, 25, 0.45);
+            color: #fecaca;
+        }
+        .button-danger:hover { background: rgba(185, 28, 28, 0.42); color: #ffffff; }
+
+        select, input[type="text"] {
+            width: 100%;
+            max-width: 520px;
+            padding: 9px 12px;
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        label { display: block; margin: 14px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+
+        .alert { padding: 12px 15px; border-radius: 6px; margin-bottom: 18px; font-size: 13px; font-weight: 600; }
+        .alert-success { background: rgba(21, 128, 61, 0.2); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
+        .alert-error { background: rgba(153, 27, 27, 0.25); border: 1px solid rgba(223, 25, 25, 0.45); color: #fecaca; }
         .warning { color: #fcd34d !important; }
-        .table-wrap { overflow-x: auto; }
-        table { border-collapse: collapse; width: 100%; text-align: left; }
-        th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-        th { color: #cbd5e1; font-size: 13px; }
-        td { color: #e5e7eb; font-size: 14px; }
+
+        .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 6px; }
+        table { border-collapse: collapse; width: 100%; text-align: left; font-size: 12.5px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+        th { background: var(--bg-sidebar); color: var(--text-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+        td { color: var(--text-secondary); }
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:hover { background: var(--bg-card-hover); }
         td form { margin: 0; }
-        .empty { color: var(--muted); padding: 12px 0 0; }
-        @media (max-width: 760px) {
+        .empty { color: var(--text-muted); margin: 8px 0 0; }
+
+        .system-footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 18px;
+            margin-top: 28px;
+        }
+
+        @media (max-width: 900px) {
             .app-shell { display: block; }
-            .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: 270px; transform: translateX(-100%); transition: transform .2s ease; }
+            .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); width: 250px; }
             .sidebar.open { transform: translateX(0); }
-            .sidebar-backdrop { display: none; position: fixed; inset: 0; z-index: 19; background: #0009; }
-            .sidebar-backdrop.open { display: block; }
-            .main-content { padding: 15px; }
-            .mobile-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-            .mobile-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-            .mobile-brand img { width: 34px; height: 34px; object-fit: contain; }
-            .menu-toggle { color: white; background: #1b2430; }
-            .card { padding: 17px; }
-            .sidebar.open { overflow-y: auto; }
+            .sidebar-backdrop.open { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, 0.65); }
+            .main-content { padding: 18px 16px; }
+            .mobile-topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                background: var(--bg-sidebar);
+                border: 1px solid var(--border-subtle);
+                border-radius: 8px;
+                padding: 10px 14px;
+                margin-bottom: 20px;
+            }
+            .mobile-brand { display: flex; align-items: center; gap: 10px; color: var(--text-primary); font-size: 13.5px; font-weight: 700; }
+            .mobile-brand img { width: 34px; height: 34px; object-fit: contain; border-radius: 4px; background: #000000; padding: 2px; border: 1px solid var(--border-subtle); }
+            .menu-toggle { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 6px; padding: 7px 11px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+            .page-header { flex-direction: column; align-items: flex-start; padding: 20px; }
         }
     </style>
 </head>
@@ -665,15 +856,18 @@ $sidebarItems = array_merge(
                 <button type="button" class="menu-toggle" id="menuToggle" aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
             </div>
             <header class="page-header">
-                <h1>Backups do banco de dados</h1>
-                <p class="subtitle">Gere, baixe e restaure cópias SQL. Acesso exclusivo de SuperAdmin.</p>
+                <div>
+                    <h1>Backups do Banco de Dados</h1>
+                    <p class="subtitle">Gere, baixe e restaure cópias SQL com acesso exclusivo de SuperAdmin</p>
+                </div>
+                <div class="header-counter"><?php echo count($backups); ?> backup(s)</div>
             </header>
             <?php if ($mensagem !== ''): ?><div class="alert alert-success" role="status"><?php echo backup_escape($mensagem); ?></div><?php endif; ?>
             <?php if ($erro !== ''): ?><div class="alert alert-error" role="alert"><?php echo backup_escape($erro); ?></div><?php endif; ?>
 
             <section class="card">
-                <h2>Gerar backup manual</h2>
-                <p>O sistema usa <code>mysqldump</code> quando disponível e gera o SQL por PHP como alternativa. Os arquivos ficam em diretório privado, fora da raiz pública.</p>
+                <h2>Gerar Backup Manual</h2>
+                <p>O sistema utiliza <code>mysqldump</code> quando disponível e gera o SQL por PHP como alternativa. Os arquivos ficam em diretório privado fora da raiz pública.</p>
                 <form method="post" class="actions">
                     <input type="hidden" name="csrf_token" value="<?php echo backup_escape(csrf_token()); ?>">
                     <input type="hidden" name="acao" value="gerar">
@@ -682,7 +876,7 @@ $sidebarItems = array_merge(
             </section>
 
             <section class="card">
-                <h2>Backups salvos</h2>
+                <h2>Backups Salvos</h2>
                 <?php if ($backups === []): ?>
                     <p class="empty">Nenhum arquivo de backup disponível.</p>
                 <?php else: ?>
@@ -692,7 +886,7 @@ $sidebarItems = array_merge(
                             <tbody>
                             <?php foreach ($backups as $backup): ?>
                                 <tr>
-                                    <td><?php echo backup_escape($backup['name']); ?></td>
+                                    <td><strong style="color: var(--text-primary);"><?php echo backup_escape($backup['name']); ?></strong></td>
                                     <td><?php echo date('d/m/Y H:i:s', $backup['modified']); ?></td>
                                     <td><?php echo number_format($backup['size'] / 1048576, 2, ',', '.'); ?> MB</td>
                                     <td>
@@ -712,8 +906,8 @@ $sidebarItems = array_merge(
             </section>
 
             <section class="card">
-                <h2>Restaurar backup</h2>
-                <p class="warning"><strong>Atenção:</strong> a restauração executa o SQL do arquivo selecionado e pode substituir dados atuais. Faça um backup recente antes de continuar.</p>
+                <h2>Restaurar Backup</h2>
+                <p class="warning"><strong>Atenção:</strong> a restauração executa o SQL do arquivo selecionado e pode substituir dados atuais. Gere um backup recente antes de continuar.</p>
                 <?php if ($backups === []): ?>
                     <p class="empty">Gere um backup antes de restaurar.</p>
                 <?php else: ?>
@@ -734,6 +928,10 @@ $sidebarItems = array_merge(
                     </form>
                 <?php endif; ?>
             </section>
+
+            <footer class="system-footer">
+                Acampamento "No Limite com Cristo" • Plataforma interna de gestão
+            </footer>
         </div>
     </main>
 </div>
