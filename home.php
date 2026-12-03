@@ -93,6 +93,41 @@ $sidebarItems = array_merge([
 
 $quickModules = [
     [
+        'href' => 'logs_auditoria.php',
+        'icon' => '🛡️',
+        'title' => 'Auditoria',
+        'desc' => 'Histórico de eventos, acessos, alterações e operações críticas do sistema.',
+        'visible' => $isSuperAdmin,
+    ],
+    [
+        'href' => 'backups.php',
+        'icon' => '💾',
+        'title' => 'Backups',
+        'desc' => 'Geração, download e restauração de cópias SQL do banco de dados.',
+        'visible' => $isSuperAdmin,
+    ],
+    [
+        'href' => 'comunicacao.php',
+        'icon' => '💬',
+        'title' => 'Comunicação',
+        'desc' => 'Central de avisos e disparos de mensagens automáticas via WhatsApp.',
+        'visible' => true,
+    ],
+    [
+        'href' => 'cozinha.php',
+        'icon' => '🍽️',
+        'title' => 'Cozinha',
+        'desc' => 'Consulte as restrições alimentares informadas pelos inscritos.',
+        'visible' => $podeCozinha,
+    ],
+    [
+        'href' => 'enfermagem.php',
+        'icon' => '🩺',
+        'title' => 'Enfermagem',
+        'desc' => 'Acompanhamento de alergias, medicamentos e restrições dos inscritos.',
+        'visible' => $podeEnfermagem,
+    ],
+    [
         'href' => 'formulario.php',
         'icon' => '📝',
         'title' => 'Nova Inscrição',
@@ -107,42 +142,15 @@ $quickModules = [
         'visible' => true,
     ],
     [
-        'href' => 'comunicacao.php',
-        'icon' => '💬',
-        'title' => 'Comunicação',
-        'desc' => 'Central de avisos e disparos de mensagens automáticas via WhatsApp.',
-        'visible' => true,
-    ],
-    [
         'href' => 'buscar_mala.php',
         'icon' => '🧳',
         'title' => 'Rastreio de Malas',
         'desc' => 'Consulta por QR Code, classes (A-E) e impressão de etiquetas.',
         'visible' => true,
     ],
-    [
-        'href' => 'enfermagem.php',
-        'icon' => '🩺',
-        'title' => 'Enfermagem',
-        'desc' => 'Acompanhamento de alergias, medicamentos e restrições dos inscritos.',
-        'visible' => $podeEnfermagem,
-    ],
-    [
-        'href' => 'cozinha.php',
-        'icon' => '🍽️',
-        'title' => 'Cozinha',
-        'desc' => 'Consulte as restrições alimentares informadas pelos inscritos.',
-        'visible' => $podeCozinha,
-    ],
-    [
-        'href' => 'backups.php',
-        'icon' => '💾',
-        'title' => 'Backups',
-        'desc' => 'Geração, download e restauração de cópias SQL do banco de dados.',
-        'visible' => $isSuperAdmin,
-    ],
 ];
 $quickModules = array_values(array_filter($quickModules, static fn(array $mod): bool => $mod['visible']));
+usort($quickModules, static fn(array $a, array $b): int => strcoll($a['title'], $b['title']));
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
